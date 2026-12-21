@@ -1,0 +1,457 @@
+
+const $=s=>document.querySelector(s), tabs=[...document.querySelectorAll('nav button')], inputs=[...document.querySelectorAll('input[type=number]')], dialog=$('dialog')
+const win=window.chrome?.webview
+const native=window.webkit?.messageHandlers?.pomodoro
+let prefs={}
+try{prefs=JSON.parse(localStorage.pomodoro||'{}')}catch{}
+prefs=window.savedPrefs||prefs
+const data=Object.assign({tasks:[],log:[],theme:0,day:'auto',motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,volume:32,mini:true},prefs)
+let goal=4
+let minutes=prefs.minutes||[25,5,15],sound=prefs.sound??true,mode=0,count=0,end=0,left=minutes[0]*60000,audio
+function save(){
+ Object.assign(data,{minutes,sound})
+ if(native)native.postMessage({save:JSON.stringify(data)})
+ else localStorage.pomodoro=JSON.stringify(data)
+}
+const icon=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'
+function render(){
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',mode===i))
+ $('#toggle').innerHTML=end?icon('M5 4h5v16H5zM14 4h5v16h-5z')+'Пауза':icon('M6 3L21 12L6 21Z')+(left===minutes[mode]*60000?'Старт':'Продолжить')
+ $('#sound').innerHTML=icon('M3 9h4l5-4v14l-5-4H3z '+(sound?'M16 9q3 3 0 6M19 6q6 6 0 12':'M16 10l5 5m0-5l-5 5'))
+ $('#sound').title=sound?'Выключить сигнал таймера':'Включить сигнал таймера'
+ $('#dots').innerHTML=Array.from({length:goal},(_,i)=>'<i class="'+(i<count?'done':i===count&&!mode?'now':'')+'"></i>').join('')
+ $('#round').textContent=mode||count===goal?'Завершено '+count+' из '+goal:(goal===3?'Доп. сессия ':'Сессия ')+(count+1)+' из '+goal
+ display();syncBlock()
+}
+let pulse
+function display(){
+ if(!native&&!win){
+  clearTimeout(pulse)
+  if(end)pulse=setTimeout(tick,(left%1000||1000)+2)
+ }
+ const n=Math.ceil(left/1000), t=[Math.floor(n/60),n%60].map(v=>String(v).padStart(2,'0')).join(':')
+ if($('#time').textContent!==t)$('#time').textContent=t
+ win?.postMessage(end?t+(data.mini?'+':'-'):'')
+ document.title=end?t+' · '+tabs[mode].textContent:'Tempo'
+ native?.postMessage(end?document.title:'')
+}
+function select(i,run=false){
+ if(!i&&count===goal){count=0;goal=4}
+ mode=i;left=minutes[i]*60000;end=run?Date.now()+left:0;render()
+}
+function ring(){
+ if(!sound)return
+ if(native)return native.postMessage('bell')
+ if(audio)for(const [i,f] of [660,880].entries()){
+ let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.24
+ o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+1.4)
+ o.connect(g).connect(audio.destination);o.start(t);o.stop(t+1.5)
+ }
+}
+function tick(){
+ if(!end)return
+ left=Math.max(0,end-Date.now())
+ if(left)return display()
+ if(!mode){
+ count++
+ data.log.push([Date.now(),minutes[0]])
+ save();updateStreak();if(panel.open&&!$('#stats').hidden)stats()
+ }
+ if(!mode&&count===goal){
+  const pending=data.tasks.filter(t=>t.date===today()&&!t.done)
+  if(pending.length){
+   end=0;render();ring()
+   for(const d of all('dialog[open]'))d.close()
+   $('#remaining').textContent='Осталось задач: '+pending.length+'. Три дополнительные сессии по '+minutes[0]+' мин можно начать сразу.'
+   $('#review').showModal()
+   $('#complete').onclick=()=>{pending.forEach(t=>t.done=true);save();tasks();$('#review').close();celebrate()}
+   native?.postMessage({attention:'review'});win?.postMessage('review')
+   return
+  }
+  if(goal===3){resetCycle();ring();return}
+ }
+ select(mode?0:count===goal?2:1,true);ring()
+}
+function toggle(){
+ if(window.AudioContext&&!native){audio??=new AudioContext();audio.resume()}
+ if(end){tick();end=0}else end=Date.now()+left
+ render()
+}
+tabs.forEach((b,i)=>b.onclick=()=>{if(mode!==i)select(i)})
+$('#reset').onclick=()=>select(mode)
+$('#skip').onclick=()=>select(mode?0:1,!!end)
+$('#toggle').onclick=toggle
+$('#sound').onclick=()=>{sound=!sound;save();render()}
+$('#settings').onclick=()=>{inputs.forEach((el,i)=>el.value=minutes[i]);syncPreset();if(!download.hidden)$('#updates').open=true;dialog.showModal()}
+$('#close').onclick=()=>dialog.close()
+$('#config').onsubmit=e=>{e.preventDefault();if(!storeRepo())return;let old=minutes[mode];minutes=inputs.map(el=>+el.value);save();dialog.close();if(old!==minutes[mode])select(mode)}
+onkeydown=e=>{if(e.code==='Space'&&!$('dialog[open]')&&!e.target.matches('input,select,summary')&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}}
+
+const panel=$('#panel'), all=s=>[...document.querySelectorAll(s)]
+function openPanel(id){
+ all('article').forEach(el=>el.hidden=el.id!==id)
+ if(id==='stats')stats()
+ if(id==='tasks'){$('#add input').focus();return}
+ panel.showModal()
+
+}
+all('footer button').forEach(b=>b.onclick=()=>openPanel(b.dataset.view))
+$('#panel .close').onclick=()=>panel.close()
+for(const d of [dialog,panel])d.onclick=e=>{
+ const b=d.getBoundingClientRect()
+ if(e.target===d&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))d.close()
+}
+$('#miniRow').hidden=!win
+$('#mini').checked=data.mini
+$('#mini').onchange=e=>{data.mini=e.target.checked;save();display()}
+function node(tag,parent,text){
+ const el=document.createElement(tag);parent.append(el)
+ if(text!==undefined)el.textContent=text
+ return el
+}
+const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
+const today=()=>dateKey(new Date())
+function tasks(){
+ const items=$('#items');items.replaceChildren()
+ const list=data.tasks.filter(t=>t.date===today())
+ const completed=list.filter(t=>t.done).length
+ $('#ratio').textContent=completed+' / '+list.length
+ $('progress').value=list.length?completed/list.length:0
+ $('#summary').textContent=list.length?'':'Добавьте первую задачу на сегодня.'
+ for(const t of list){
+  const row=node('div',items);row.className='task'
+  const check=node('input',row);check.type='checkbox';check.checked=t.done;check.ariaLabel='Выполнено'
+  check.onchange=()=>{t.done=check.checked;save();tasks()
+   if(t.done&&list.every(item=>item.done))celebrate()}
+  const title=node('button',row,t.text);title.className='name'
+  title.onclick=()=>check.click()
+  const del=node('button',row,'×');del.title='Удалить задачу'
+  del.onclick=()=>{data.tasks=data.tasks.filter(item=>item!==t);save();tasks()}
+ }
+}
+$('#about').onclick=()=>$('#history').showModal()
+$('#history .close').onclick=()=>$('#history').close()
+$('#party button').onclick=()=>$('#party').close()
+function celebrate(){
+ resetCycle()
+ const box=$('#party');box.showModal()
+ if(!data.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ $('.seal').animate([{transform:'scale(.3) rotate(-35deg)'},{transform:'scale(1.13)'},{transform:'scale(1)'}],{duration:540})
+ for(let i=0;i<70;i++){
+  const el=node('em',box),x=(Math.random()-.5)*675,y=-90-Math.random()*245
+  el.style.background=['#ffc14b','#f37567','#4adaac','#78abff','#cca1ff'][i%5]
+  el.animate([{transform:'translate(0,0)',opacity:0},{transform:'translate('+x*.6+'px,'+y+'px) rotate(200deg)',opacity:1,offset:.36},{transform:'translate('+x+'px,350px) rotate(660deg)',opacity:0}],{duration:1500+Math.random()*800,easing:'ease-out'}).onfinish=()=>el.remove()
+ }
+}
+$('#add').onsubmit=e=>{
+ e.preventDefault()
+ const input=$('#add input'),text=input.value.trim()
+ if(!text)return
+ data.tasks.push({text,date:today(),done:false})
+ input.value='';save();tasks();input.focus()
+}
+const presets=[[25,5,15],[50,10,20],[90,15,30]]
+function syncPreset(){
+ all('#presets button').forEach((b,i)=>b.classList.toggle('chosen',inputs.every((v,j)=>+v.value===presets[i][j])))
+}
+presets.forEach((v,i)=>{
+ const b=node('button',$('#presets'));b.type='button'
+ node('strong',b,['Классика','Глубокий','Марафон'][i]);node('span',b,v.join(' / '))
+ b.onclick=()=>{inputs.forEach((el,j)=>el.value=v[j]);syncPreset()}
+})
+all('.duration').forEach((row,i)=>{
+ const el=inputs[i];el.oninput=syncPreset
+ row.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>{
+  el.value=Math.min(99,Math.max(1,Math.round(+el.value)+(j?1:-1)));syncPreset()
+ })
+})
+function dayNumber(d){return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000}
+function streaks(log,now){
+ const days=new Set(log.map(([t])=>dayNumber(new Date(t))))
+ const today=dayNumber(now)
+ let best=0,current=0
+ for(const day of days){
+  if(days.has(day-1))continue
+  let next=day+1
+  while(days.has(next))next++
+  best=Math.max(best,next-day)
+  if(next>=today)current=next-day
+ }
+ return {current,best,done:days.has(today)}
+}
+function daysText(n){
+ return n+' '+(n%100>=11&&n%100<=14?'дней':n%10===1?'день':n%10>=2&&n%10<=4?'дня':'дней')
+}
+function updateStreak(){
+ const {current,best,done}=streaks(data.log,new Date())
+ $('#streak b').textContent=daysText(current)
+ $('#streak').classList.toggle('lit',done)
+ const box=$('#runs');box.replaceChildren()
+ node('strong',box,'Серия · '+daysText(current))
+ node('span',box,'Рекорд · '+daysText(best))
+ node('small',box,done?'Сегодня цель выполнена. Продолжайте завтра!':current?'Завершите сессию сегодня, чтобы сохранить серию.':'Завершайте хотя бы одну сессию фокуса каждый день.')
+}
+$('#streak').onclick=()=>openPanel('stats')
+let period=7
+all('#period button').forEach((b,i)=>b.onclick=()=>{period=[1,7,30][i];stats()})
+function stats(){
+ all('#period button').forEach((b,i)=>b.classList.toggle('chosen',[1,7,30][i]===period))
+ const dates=Array.from({length:period},(_,i)=>{let d=new Date();d.setDate(d.getDate()-period+1+i);return dateKey(d)})
+ const values=Array(period===1?24:period).fill(0)
+ let n=0
+ for(const [stamp,min] of data.log){
+  const d=new Date(stamp),i=dates.indexOf(dateKey(d))
+  if(i>=0){values[period===1?d.getHours():i]+=min;n++}
+ }
+ const total=values.reduce((a,b)=>a+b,0)
+ const box=$('.metrics');box.replaceChildren()
+ node('strong',node('div',box,'В фокусе'),(total>=60?Math.floor(total/60)+' ч ':'')+total%60+' мин')
+ node('strong',node('div',box,'Сессий завершено'),n)
+ const chart=$('#chart'),axis=$('#axis');chart.replaceChildren();axis.replaceChildren()
+ values.forEach((v,i)=>{
+  const bar=node('b',chart)
+  bar.style.height=v*100/Math.max(1,...values)+'%'
+  if(!v)bar.style.opacity=.2
+  bar.title=(period===1?i+':00':dates[i].slice(5).split('-').reverse().join('.'))+' · '+v+' мин'
+  if(period===7||period===1&&i%6===0||period===30&&i%7===0||period!==7&&i===values.length-1)node('span',axis,bar.title.split(' ·')[0])
+ })
+ $('#caption').textContent=n?'Минуты фокуса по '+(period===1?'часам':'дням')+'. Наведите на столбец, чтобы увидеть время.':'Здесь появятся результаты завершённых сессий фокуса.'
+}
+let track=-1,source,gain
+const buffers=new Map()
+function ambient(index){
+ if(source){gain.gain.setTargetAtTime(0,audio.currentTime,.04);source.stop(audio.currentTime+.25);source=null}
+ track=index===track?-1:index
+ all('#tracks button').forEach((b,i)=>b.classList.toggle('chosen',i===track))
+ $('[data-view=sounds]').classList.toggle('playing',track>=0)
+ if(track<0)return
+ audio??=new AudioContext();audio.resume()
+ const rate=24000,buffer=buffers.get(track)||audio.createBuffer(2,rate*16,rate)
+ if(!buffers.has(track)){
+ for(let channel=0;channel<2;channel++){
+  const out=buffer.getChannelData(channel)
+  let low=0,mid=0,pop=0,drop=0,f=0
+  for(let i=0;i<out.length;i++){
+   const x=Math.random()*2-1,t=i/rate
+   low=.983*low+.017*x;mid=.75*mid+.25*x
+   if(Math.random()<.00033)pop=Math.random()
+   if(Math.random()<.001){drop=.065;f=400+Math.random()*1800}
+   pop*=.993;drop*=.996
+   const tide=.5+.3*Math.sin(t*Math.PI/4)+.14*Math.sin(t*Math.PI*5/8)
+   out[i]=track===0?mid*.35+x*.045+drop*Math.sin(t*f*6.28):track===1?tide*(low*1.7+mid*.28):track===2?low*.9+x*pop*.55:low*1.8
+   out[i]*=Math.min(1,i/96,(out.length-i-1)/96)
+  }
+ }
+ buffers.set(track,buffer)
+ if(buffers.size>2)buffers.delete(buffers.keys().next().value)
+ }
+ source=audio.createBufferSource();source.buffer=buffer;source.loop=true
+ gain=audio.createGain();gain.gain.value=0;source.connect(gain).connect(audio.destination)
+ const playing=source,level=gain
+ playing.onended=()=>{playing.disconnect();level.disconnect()}
+ source.start();volume()
+}
+
+function volume(){
+ $('#volume').value=data.volume;$('output').textContent=data.volume+'%'
+ if(source)gain.gain.setTargetAtTime(data.volume/100,audio.currentTime,.06)
+}
+$('#volume').oninput=e=>{data.volume=+e.target.value;volume()}
+$('#volume').onchange=save
+;['Дождь','Прибой','Костёр','Бурый шум'].forEach((name,i)=>{
+ const b=node('button',$('#tracks'))
+ b.innerHTML=icon(['M5 5l-2 5m9-7-3 8m10-6-2 5M6 15l-2 5m10-7-3 8m10-6-2 5','M2 8q5-4 10 0t10 0M2 15q5-4 10 0t10 0','M12 22Q1 20 7 9q0 3 3 3Q15 7 12 2Q28 19 12 22Z','M3 9v6m6-11v16m6-13v10m6-8v6'][i])+name
+ b.onclick=()=>ambient(i)
+})
+volume()
+;['Озеро','Сакура','Ледники','Минимализм','Магма','Карбон','Неон','Шторм','Чёрная','Белая'].forEach((name,i)=>{
+ const b=node('button',$('#themes'))
+ const swatch=node('div',b);swatch.className='preview'
+ swatch.style.background=['linear-gradient(160deg,#b7dfdd,#ffe5b9 61%,#64958e 62%,#185952)','linear-gradient(155deg,#ffc4d8,#fff2dd 58%,#d4839f 59%,#904360)','linear-gradient(165deg,#88c6f4,#edfaff 55%,#90b8d7 56%,#235986)','linear-gradient(110deg,#cfc5ef,#ffe5d4)','linear-gradient(165deg,#100d12,#9e2d16 58%,#ff6826 59%,#120c0d 62%)','repeating-linear-gradient(135deg,#151716 0 5px,#222520 5px 10px,#bdfe35 10px 11px)','linear-gradient(#130b26,#833486 55%,#ff4cbd 58%,#19092a 60%)','linear-gradient(150deg,#071524,#295678 55%,#66dfff 56%,#0a1f33 58%)','#000','#fff'][i]
+ node('span',b,name);b.onclick=()=>{data.theme=i;refresh(true)}
+})
+$('#day').value=data.day;$('#motion').checked=data.motion
+$('#day').onchange=e=>{data.day=e.target.value;refresh(true)}
+$('#motion').onchange=e=>{data.motion=e.target.checked;refresh(true)}
+let last=''
+function refresh(changed=false){
+ const h=new Date().getHours()
+ const light=data.day==='auto'?(h<6||h>=21?'night':h<8||h>=18?'sunset':'day'):data.day
+ const key=today()+light
+ if(key===last&&!changed)return
+ if(last.slice(0,10)!==key.slice(0,10)){tasks();updateStreak();if(panel.open&&!$('#stats').hidden)stats()}
+ last=key
+ all('#themes button').forEach((b,i)=>b.classList.toggle('chosen',data.theme===i))
+ $('#day').disabled=data.theme>=8
+ paint(data.theme,light,data.motion)
+ if(changed)save()
+}
+let resizeFrame
+onresize=()=>{clearTimeout(resizeFrame);resizeFrame=setTimeout(()=>paint(data.theme,last.slice(10),data.motion),110)}
+setInterval(refresh,30000)
+
+document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('sleep',document.hidden);if(!document.hidden){tick();refresh()}})
+
+const version='3.3.1'
+function repository(value){
+ const path=value.trim().replace(/^(https:\/\/)?github\.com\//i,'').replace(/\/$/,'').replace(/\.git$/i,'')
+ return /^[a-z\d][a-z\d-]*\/[a-z\d_-][a-z\d._-]*$/i.test(path)?path:''
+}
+function releaseInfo(release,repo,mac){
+ const tag=release.tag_name
+ if(!/^v?\d+\.\d+(\.\d+)?$/.test(tag))throw Error('format')
+ const parts=v=>v.replace(/^v/,'').split('.').map(Number)
+ const a=parts(tag),b=parts(version)
+ const diff=a.map((n,i)=>n-(b[i]||0)).find(n=>n!==0)||0
+ if(diff<=0)return null
+ const base='https://github.com/'+repo+'/releases/download/'+tag+'/'
+ const asset=release.assets.find(item=>(mac?/^Tempo[\w.-]*\.dmg$/i:/^Tempo[\w.-]*x64\.exe$/i).test(item.name)&&item.browser_download_url.toLowerCase()===(base+item.name).toLowerCase())
+ if(!asset)throw Error('missing')
+ return {tag,url:asset.browser_download_url}
+}
+const repoField=$('#repo'),autoField=$('#auto'),result=$('#result'),download=$('#download')
+repoField.value=data.repo||'';autoField.checked=!!data.auto
+result.textContent='Укажите публичный репозиторий Tempo, которому доверяете. Установка вручную.'
+let pending=0
+function clearUpdate(){
+ pending++;download.hidden=true;$('#settings').classList.remove('available')
+ result.textContent=''
+}
+repoField.oninput=clearUpdate
+function storeRepo(){
+ const repo=repository(repoField.value)
+ if(repoField.value.trim()&&!repo||autoField.checked&&!repo){
+  result.textContent='Введите адрес вида github.com/владелец/репозиторий.'
+  $('#updates').open=true;repoField.focus();return false
+ }
+ data.repo=repo;data.auto=autoField.checked;return true
+}
+async function checkUpdates(){
+ const repo=data.repo
+ if(!repo)return
+ clearUpdate()
+ const id=pending
+ result.textContent='Проверяем GitHub…'
+ try{
+  const response=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)})
+  if(!response.ok)throw Error(String(response.status))
+  const update=releaseInfo(await response.json(),repo,!!native)
+  if(id!==pending)return
+  if(!update){result.textContent='Установлена актуальная версия Tempo '+version;return}
+  result.textContent='Доступна Tempo '+update.tag+' · '+repo
+  $('#settings').classList.add('available');download.hidden=false
+  download.onclick=()=>{
+   if(native)native.postMessage({release:update.url})
+   else if(win)win.postMessage(update.url)
+   else window.open(update.url,'_blank','noopener')
+  }
+ }catch(e){
+  if(id===pending)result.textContent=e.message==='404'?'Нет опубликованных релизов или репозиторий недоступен.':e.message==='missing'?'В новом релизе нет установщика для этой системы.':'Не удалось проверить обновления. Проверьте сеть и адрес репозитория.'
+ }
+}
+$('#check').onclick=()=>{if(storeRepo()){save();checkUpdates()}}
+if(data.auto&&repository(data.repo||''))checkUpdates()
+function resetCycle(){goal=4;count=0;select(0)}
+$('#restart').onclick=()=>$('#confirmReset').showModal()
+$('#cancelReset').onclick=()=>$('#confirmReset').close()
+$('#doReset').onclick=()=>{$('#confirmReset').close();resetCycle()}
+$('#review').oncancel=e=>e.preventDefault()
+$('#stop').onclick=()=>{$('#review').close();resetCycle()}
+$('#more').onclick=()=>{$('#review').close();goal=3;count=0;select(0,true)}
+$('#shield').onclick=()=>$('#block').showModal()
+$('#block .close').onclick=()=>$('#block').close()
+const networks=[
+ ['ВКонтакте','vk.com vk.ru vkvideo.ru','VK VKMessenger'],
+ ['Telegram','t.me telegram.org telegram.me','Telegram TelegramDesktop'],
+ ['YouTube','youtube.com youtu.be youtube-nocookie.com'],
+ ['Instagram','instagram.com'],['TikTok','tiktok.com'],
+ ['X / Twitter','x.com twitter.com','Twitter'],
+ ['Facebook','facebook.com fb.watch messenger.com','Messenger'],
+ ['WhatsApp','whatsapp.com wa.me','WhatsApp'],
+ ['Discord','discord.com discord.gg','Discord'],
+ ['Одноклассники','ok.ru odnoklassniki.ru'],['Twitch','twitch.tv'],
+ ['Reddit','reddit.com redd.it'],['Threads','threads.net threads.com'],
+ ['Pinterest','pinterest.com pinterest.ru pin.it'],['Snapchat','snapchat.com'],
+ ['LinkedIn','linkedin.com'],['Дзен','dzen.ru'],['Rutube','rutube.ru'],
+ ['Bluesky','bsky.app'],['MAX','max.ru','MAX'],['Tumblr','tumblr.com']
+]
+data.blocked??=[];data.programs??=[]
+function syncBlock(){
+ const active=!!end&&!mode
+ const domains=[],names=[]
+ if(active)for(const [name,sites,apps] of networks)if(data.blocked.includes(name)){
+  domains.push(...sites.split(' '));if(apps)names.push(...apps.split(' '))
+ }
+ const paths=active?data.programs.filter(p=>p.enabled).map(p=>p.path):[]
+ const rule=[($('#guide').open?'?':'')+domains.join(','),names.join(','),...paths].join('\n')
+ native?.postMessage({rule});win?.postMessage('block:'+rule)
+ $('#shield').classList.toggle('chosen',!!(domains.length||paths.length))
+}
+function switchRow(parent,name,on,change){
+ const row=node('label',parent,name),el=node('input',row)
+ el.type='checkbox';el.checked=on;el.role='switch'
+ el.onchange=()=>{change(el.checked);save();syncBlock()}
+ return row
+}
+for(const [name] of networks)switchRow($('#sites'),name,data.blocked.includes(name),on=>{
+ data.blocked=data.blocked.filter(n=>n!==name);if(on)data.blocked.push(name)
+})
+function programRows(){
+ const list=$('#programs');list.replaceChildren()
+ for(const p of data.programs){
+  const row=node('div',list)
+  switchRow(row,p.path.split(/[\\/]/).pop().replace(/\.(exe|app)$/i,''),p.enabled,v=>p.enabled=v).title=p.path
+  const del=node('button',row,'×');del.title='Убрать'
+  del.onclick=()=>{data.programs=data.programs.filter(item=>item!==p);save();syncBlock();programRows()}
+ }
+}
+function addProgram(path){
+ if(!path||data.programs.some(p=>p.path===path))return
+ data.programs.push({path,enabled:true});save();programRows();syncBlock()
+}
+$('#appNote').textContent=native?'Выбранные приложения будут скрываться при открытии.':'Окна выбранных программ будут сворачиваться.'
+$('#pick').onclick=()=>{native?.postMessage({pick:'app'});win?.postMessage('pick')}
+win?.addEventListener('message',e=>addProgram(e.data))
+programRows();refresh();render()
+
+$('#showFolder').onclick=()=>{native?.postMessage({extension:'open'});win?.postMessage('extension')}
+const guide=$('#guide')
+function connectedFocus(){
+ if(!guide.open)return
+ $('#connection').textContent='✓ Связь с Tempo установлена. Выберите сайты и запустите фокус.'
+ $('#connection').classList.add('success')
+}
+function pathCopied(){$('#copyPath').textContent='✓ Путь скопирован'}
+function instructions(i){
+ all('#browsers button').forEach((b,j)=>b.classList.toggle('chosen',i===j))
+ const safari=i===0,firefox=i===4
+ const steps=safari?[
+ 'В Safari откройте «Настройки» → «Дополнения» и включите функции для веб-разработчиков.',
+ 'На вкладке «Разработчик» нажмите «Добавить временное расширение». Подтвердите запрос Safari.'
+ ]:firefox?[
+ 'Введите about:debugging#/runtime/this-firefox в адресную строку Firefox и нажмите Enter.',
+ 'Нажмите «Загрузить временное дополнение».'
+ ]:['Введите в адресную строку '+['','chrome','edge','browser'][i]+'://extensions и нажмите Enter.',
+ 'Включите «Режим разработчика» и нажмите «Загрузить распакованное расширение».']
+ steps.push(firefox?(native?'Скопируйте путь кнопкой ниже. В окне выбора нажмите ⇧⌘G, вставьте путь и нажмите Enter. Откройте manifest.json в папке Tempo-Focus.':'Скопируйте путь кнопкой ниже. В окне выбора нажмите Alt+D, вставьте путь и нажмите Enter. Откройте файл manifest.json.'):native?'Скопируйте путь кнопкой ниже. В окне выбора нажмите ⇧⌘G, вставьте путь и нажмите Enter. Выберите папку Tempo-Focus.':'Скопируйте путь кнопкой ниже. В окне выбора вставьте его в адресную строку, нажмите Enter и «Выбор папки».',
+ 'Разрешите доступ к нужным сайтам и 127.0.0.1. Оставьте это окно открытым и нажмите значок Tempo Focus в браузере для проверки.')
+ $('#steps').replaceChildren()
+ for(const s of steps)node('li',$('#steps'),s)
+ $('#expiry').textContent=firefox?'После перезапуска Firefox загрузите дополнение заново. Разрешения можно проверить в about:addons → Tempo Focus → Разрешения.':safari?'Safari удалит временное расширение через 24 часа или при выходе из браузера.':'Если сайт уже был открыт, обновите вкладку после установки.'
+ $('#copyPath').textContent='Скопировать путь к папке'
+ $('#connection').textContent='Ожидаем проверку из браузера…'
+ $('#connection').classList.remove('success')
+}
+all('#browsers button').forEach((b,i)=>b.onclick=()=>instructions(i))
+$('#browsers button').hidden=!native
+$('#extension').onclick=()=>{instructions(native?0:1);guide.showModal();syncBlock()}
+$('#guide .close').onclick=()=>guide.close()
+guide.onclose=syncBlock
+$('#copyPath').onclick=()=>{native?.postMessage({extension:'copy'});win?.postMessage('copyPath')}
+
+$('#author').onclick=e=>{
+ if(!native&&!win)return
+ e.preventDefault()
+ native?.postMessage({author:'profile'})
+ win?.postMessage('authorProfile')
+}

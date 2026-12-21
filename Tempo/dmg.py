@@ -1,0 +1,13 @@
+format = 'UDZO'
+files = ['build/disk/Tempo.app']
+symlinks = {'Applications':'/Applications'}
+icon = 'build/disk/Tempo.app/Contents/Resources/AppIcon.icns'
+background = 'build/scene.tiff'
+window_rect = ((180,120),(700,460))
+icon_size = 108
+text_size = 14
+icon_locations = {'Tempo.app':(191,199),'Applications':(509,199)}
+show_toolbar = False
+show_status_bar = False
+show_pathbar = False
+show_sidebar = False
