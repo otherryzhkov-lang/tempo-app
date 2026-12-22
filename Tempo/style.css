@@ -111,7 +111,7 @@ body.mono.dark{--glass:#000;--paper:#111;--on:#000;--soft:#ffffff18}
 #about,#check,#download{padding:12px;background:var(--soft);color:var(--accent);width:100%;margin:12px 0;font-size:14px}
 #about{justify-content:space-between}
 details{margin-top:17px}summary{cursor:pointer;font-weight:650;color:var(--accent)}
-#history{width:460px}#history h3{margin:18px 0 5px;font-size:16px}#history p{margin:0;font-size:14px;line-height:1.45;opacity:.82}
+#history{width:min(490px,94vw)}#history h3{margin:18px 0 5px;font-size:16px}#history p{margin:0;font-size:14px;line-height:1.45;opacity:.82}
 #repo{width:100%;margin-top:14px;text-align:left;font-size:14px}
 #settings.available::after{content:'';position:absolute;right:2px;top:0;width:10px;height:10px;border-radius:100%;background:#ff7935}
 #settings{position:relative}
@@ -149,3 +149,31 @@ details{margin-top:17px}summary{cursor:pointer;font-weight:650;color:var(--accen
 .terms{font-size:14px;line-height:1.45}
 .terms summary{text-align:center}
 .terms pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;font:13px/1.5 system-ui}
+#accountOpen{justify-content:space-between;margin:0 0 16px}
+#accountName,#identityName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#accountName{max-width:45%;color:var(--accent)}
+#account{width:min(410px,94vw)}
+#account .identity,#newProfile,#copyLabel{display:flex;align-items:center;gap:12px}
+#account .identity>div{min-width:0}
+#identityName,#account small{display:block;line-height:1.45}
+#avatar{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:var(--accent);color:var(--on);font-size:21px}
+#totals{background:var(--soft);border-radius:14px;padding:14px;margin-top:16px;text-align:center;font-size:14px}
+#localProfiles summary{margin-bottom:10px}
+#account h3{margin:20px 0 10px;font-size:16px}
+#account input:not([type=checkbox]),#profiles{width:100%;min-width:0;text-align:left;padding:12px}
+#newProfile{margin:10px 0}
+#newProfile button{width:auto;margin:0;padding:12px}
+#account label{font-size:14px;justify-content:flex-start}
+#copyProgress{flex:none}
+#cloudStatus:not(:empty){margin-top:14px;font-weight:600;opacity:1}
+#sendCode{background:#171717;color:white;gap:10px;border:1px solid #ffffff36;min-height:48px}
+#sendCode b{display:grid;place-items:center;width:25px;height:25px;background:#fc3f1d;border-radius:50%;font-size:18px}
+#otp{font-family:ui-monospace,monospace;font-size:15px}
+#otp::placeholder{font:14px -apple-system,BlinkMacSystemFont,sans-serif}
+#account button:disabled{opacity:.55}
+
+#history .releaseNotes{padding-bottom:20px;border-bottom:1px solid var(--soft)}
+#history .releaseNotes h3{font-size:19px;line-height:1.25;margin-bottom:8px}
+#history .releaseNotes h4{font-size:14px;color:var(--accent);margin:16px 0 4px}
+#history .releaseNotes p+p{margin-top:8px}
+#history .releaseNotes p{line-height:1.5;opacity:.92}

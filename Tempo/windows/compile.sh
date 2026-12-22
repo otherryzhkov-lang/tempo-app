@@ -13,4 +13,4 @@ with open('build/win/icon.ico','wb') as f:
  for n,data in images:f.write(data)
 PY
 x86_64-w64-mingw32-windres --codepage=65001 windows/tempo.rc -o build/win/icon.o
-x86_64-w64-mingw32-g++ -std=c++17 -Os -s -static -mwindows -municode -Ibuild/sdk/build/native/include windows/main.cpp build/win/icon.o -o build/win/Tempo.exe -lole32 -luuid -lshlwapi -lgdi32 -lshell32 -lcomdlg32 -lws2_32
+x86_64-w64-mingw32-g++ -std=c++17 -Os -s -static -mwindows -municode -Ibuild/sdk/build/native/include windows/main.cpp cloud/Callback.cpp build/win/icon.o -o build/win/Tempo.exe -lole32 -luuid -lshlwapi -lgdi32 -lshell32 -lcomdlg32 -lws2_32 -lwinhttp -lbcrypt -lcrypt32 -ladvapi32

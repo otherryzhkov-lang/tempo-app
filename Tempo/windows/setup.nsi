@@ -1,23 +1,46 @@
 Unicode True
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
+Var RestartTempo
 Name "Tempo"
-OutFile "../Tempo-Setup-3.3.1-x64.exe"
+OutFile "../Tempo-Setup-3.4.0-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\Tempo"
 RequestExecutionLevel user
-VIProductVersion "3.3.1.0"
+VIProductVersion "3.4.0.0"
 VIAddVersionKey /LANG=1049 "ProductName" "Tempo"
 VIAddVersionKey /LANG=1049 "CompanyName" "otherryzhkov-lang"
 VIAddVersionKey /LANG=1049 "LegalCopyright" "© 2026 otherryzhkov-lang"
 VIAddVersionKey /LANG=1049 "FileDescription" "Установка Tempo"
-VIAddVersionKey /LANG=1049 "FileVersion" "3.3.1"
-VIAddVersionKey /LANG=1049 "ProductVersion" "3.3.1"
+VIAddVersionKey /LANG=1049 "FileVersion" "3.4.0"
+VIAddVersionKey /LANG=1049 "ProductVersion" "3.4.0"
 SetCompressor /SOLID lzma
 !define MUI_ICON "../build/win/icon.ico"
 !define MUI_UNICON "../build/win/icon.ico"
 !include "skin.nsh"
 !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MopsPomodoro"
 Function .onInit
+ ${If} ${Silent}
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/TEMPORESTART" $1
+  ${IfNot} ${Errors}
+   StrCpy $RestartTempo "yes"
+  ${EndIf}
+  ClearErrors
+  StrCpy $2 100
+  waitTempo:
+   FindWindow $0 "MopsPomodoroV3"
+   ${If} $0 != 0
+    Sleep 100
+    IntOp $2 $2 - 1
+    IntCmp $2 0 timeout timeout waitTempo
+    timeout:
+    SetErrorLevel 1
+    Abort
+   ${EndIf}
+  Sleep 500
+ ${EndIf}
  IfFileExists "$LOCALAPPDATA\Programs\MopsPomodoro\WebView2Loader.dll" 0 done
  StrCpy $INSTDIR "$LOCALAPPDATA\Programs\MopsPomodoro"
  done:
@@ -25,7 +48,7 @@ FunctionEnd
 !macro checkRunning
  FindWindow $0 "MopsPomodoroV3"
  ${If} $0 != 0
- MessageBox MB_OK "Закройте Tempo и повторите попытку."
+ MessageBox MB_OK "Закройте Tempo и повторите попытку." /SD IDOK
  Abort
  ${EndIf}
 !macroend
@@ -38,6 +61,10 @@ Section
  File /oname=WebView2-LICENSE.txt "../build/sdk/LICENSE.txt"
  File "../build/win/index.html"
  File "../tempo.png"
+ SetOutPath "$INSTDIR\cloud"
+ File "../cloud/*.js"
+ Delete "$INSTDIR\cloud\supabase.js"
+ Delete "$INSTDIR\cloud\SUPABASE-LICENSE.txt"
  SetOutPath "$INSTDIR\Tempo-Focus"
  File "../Tempo-Focus/*"
  SetOutPath "$INSTDIR"
@@ -55,11 +82,14 @@ Section
  WriteRegStr HKCU "${KEY}" "URLInfoAbout" "https://github.com/otherryzhkov-lang"
  WriteRegStr HKCU "${KEY}" "Publisher" "otherryzhkov-lang"
  WriteRegStr HKCU "${KEY}" "DisplayName" "Tempo"
- WriteRegStr HKCU "${KEY}" "DisplayVersion" "3.3.1"
+ WriteRegStr HKCU "${KEY}" "DisplayVersion" "3.4.0"
  WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\Tempo.exe"
  WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
  WriteRegDWORD HKCU "${KEY}" "NoModify" 1
  WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
+ ${If} $RestartTempo == "yes"
+  Exec '"$INSTDIR\Tempo.exe"'
+ ${EndIf}
 SectionEnd
 Section "Uninstall"
  !insertmacro checkRunning
@@ -79,6 +109,12 @@ Section "Uninstall"
  Delete "$INSTDIR\Tempo-Focus\popup.html"
  Delete "$INSTDIR\Tempo-Focus\popup.js"
  RMDir "$INSTDIR\Tempo-Focus"
+ Delete "$INSTDIR\cloud\config.js"
+ Delete "$INSTDIR\cloud\yandex.js"
+ Delete "$INSTDIR\cloud\account.js"
+ Delete "$INSTDIR\cloud\progress.js"
+ Delete "$INSTDIR\cloud\SUPABASE-LICENSE.txt"
+ RMDir "$INSTDIR\cloud"
  Delete "$INSTDIR\app.js"
  Delete "$INSTDIR\landscape.js"
  Delete "$INSTDIR\style.css"

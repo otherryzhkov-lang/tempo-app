@@ -47,7 +47,8 @@ small{display:block;color:#52706a;line-height:1.4;margin-top:18px}
 <button class="circle" id="skip" title="Следующий этап"><svg viewBox="0 0 24 24"><path d="M5 5l11 7-11 7zM19 5v14"/></svg></button></section>
 <div class="row"><div id="dots"></div><span id="round"></span></div>
 <div class="tools"><button id="shield">Блокировка</button><button id="restart">Сбросить цикл</button></div></main>
-<dialog><form id="config"><button id="close" type="button" aria-label="Закрыть">×</button><h2>Настройки</h2><button id="about" type="button">Что нового · Tempo 3.3.1 <span>›</span></button>
+<dialog><form id="config"><button id="close" type="button" aria-label="Закрыть">×</button><h2>Настройки</h2><button id="about" type="button">Что нового · Tempo 3.4.0 <span>›</span></button>
+<button type="button" class="choice" id="accountOpen"><span>Аккаунт и прогресс</span><strong id="accountName">На устройстве</strong></button>
 <div id="presets"></div>
 <div class="duration"><label for="min0">Фокус</label><div><button type="button" aria-label="Уменьшить — Фокус">−</button><input id="min0" type="number" min="1" max="99" required><span>мин</span><button type="button" aria-label="Увеличить — Фокус">+</button></div></div>
 <div class="duration"><label for="min1">Короткий перерыв</label><div><button type="button" aria-label="Уменьшить — Короткий перерыв">−</button><input id="min1" type="number" min="1" max="99" required><span>мин</span><button type="button" aria-label="Увеличить — Короткий перерыв">+</button></div></div>
@@ -55,10 +56,11 @@ small{display:block;color:#52706a;line-height:1.4;margin-top:18px}
 <label id="miniRow" hidden>Мини-таймер при сворачивании<input type="checkbox" id="mini"></label><small>Фокус и перерывы запускаются по очереди автоматически. Каждый четвёртый перерыв — долгий. Изменение длительности текущего этапа сбросит таймер.</small>
 <button class="primary">Сохранить</button>
 <details id="updates"><summary>Обновления через GitHub</summary>
-<input id="repo" aria-label="Публичный репозиторий GitHub" placeholder="github.com/владелец/репозиторий">
+<small id="repo">github.com/otherryzhkov-lang/tempo-app</small>
 <label>Проверять при запуске<input id="auto" type="checkbox"></label>
+<label>Скачивать в фоне<input id="background" type="checkbox"></label>
 <button type="button" id="check">Проверить обновления</button>
-<small id="result" role="status"></small><button type="button" id="download" hidden>Скачать установщик</button></details><div class="credits">Автор · <a id="author" href="https://github.com/otherryzhkov-lang" target="_blank" rel="noopener">@otherryzhkov-lang</a><br>© 2026 otherryzhkov-lang</div>
+<small id="result" role="status"></small><button type="button" id="download" hidden>Скачать обновление</button><button type="button" class="choice" id="later" hidden>Установить при выходе</button></details><div class="credits">Автор · <a id="author" href="https://github.com/otherryzhkov-lang" target="_blank" rel="noopener">@otherryzhkov-lang</a><br>© 2026 otherryzhkov-lang</div>
 <details class="terms"><summary>MIT License</summary>
 <p>Можно изменять и продавать Tempo. Включайте уведомление об авторских правах и текст лицензии в копии программы или её существенных частей.</p>
 <pre lang="en"><!--license-->MIT License
@@ -101,6 +103,21 @@ SOFTWARE.
 <label>Анимация<input type="checkbox" id="motion"></label></article></dialog>
 <dialog id="history"><button class="close" aria-label="Закрыть">×</button><h2>Что нового</h2>
 <details open><summary>2026</summary>
+<div class="releaseNotes">
+<h3>3.4.0 · Профили и синхронизация</h3>
+<p>Начните день на Mac и продолжите на Windows. Войдите с одним Яндекс ID на обоих устройствах.</p>
+<h4>Отдельные профили</h4>
+<p>В настройках откройте «Аккаунт и прогресс». Создайте локальный профиль для работы или учёбы. У каждого свой список задач, статистика и серия дней. Регистрация необязательна.</p>
+<h4>Вход с Яндекс ID</h4>
+<p>Подтвердите доступ в браузере на этом компьютере. Tempo завершит вход автоматически. Если Яндекс показал код, его можно вставить целиком. При первом входе выберите, копировать ли местные задачи и историю.</p>
+<h4>Прогресс на Яндекс Диске</h4>
+<p>Tempo использует только свою папку. Между устройствами переносятся задачи, завершённые сессии, темы, звуки и длительность этапов. По общей истории Tempo считает серии и рекорды. Текущий отсчёт и блокировки остаются на устройстве.</p>
+<p>Без сети изменения сохраняются локально. При подключении Tempo объединяет историю без повторов и учитывает удалённые задачи. Для немедленной проверки нажмите «Синхронизировать».</p>
+<h4>Обновления через GitHub</h4>
+<p>Адрес репозитория уже встроен. Проверку при запуске и фоновую загрузку можно включать отдельно. Tempo проверяет подпись пакета и предлагает установку с перезапуском или при выходе. Пока идёт таймер, перезапуск недоступен.</p>
+<h4>Исправления</h4>
+<p>Tempo распознаёт версию в названии выпуска и принимает ссылки Диска с портом 443. При сбое синхронизации приложение показывает этап и код ответа, если он доступен.</p>
+</div>
 <h3>3.3.1 · Подключение Tempo Focus</h3><p>В разделе «Блокировка» появился мастер установки с копированием пути и проверкой связи. К инструкциям для Safari, Chrome и Edge добавились Яндекс Браузер и Firefox. Расширение адаптировано для Firefox.</p>
 <h3>3.3 · Автозапуск и управление фокусом</h3><p>Сброс цикла с подтверждением, три дополнительные сессии для незавершённых задач и блокировка отвлекающих приложений и сайтов. Нажмите «Старт» один раз. После фокуса автоматически начинается перерыв, а после него — новая рабочая сессия. Пропуск этапа сохраняет паузу или продолжает отсчёт.</p>
 <h3>3.2 · Задачи и обновления</h3><p>Все задачи дня слева от таймера, прогресс и поздравление со сбросом таймера. Чёрная и белая темы, история версий и проверка релизов GitHub.</p>
@@ -122,4 +139,24 @@ SOFTWARE.
 <button id="showFolder" class="choice">Показать папку</button>
 <small id="expiry"></small><p id="connection" role="status"></p></dialog>
 <dialog id="party"><div class="seal">✓</div><h2>Все задачи выполнены!</h2><p>Отличная работа. Время отдохнуть.</p><button class="primary">Готово</button></dialog>
-<script src="landscape.js"></script><script src="app.js"></script></html>
+<dialog id="account">
+<button class="close" aria-label="Закрыть">×</button><h2>Аккаунт</h2>
+<div class="identity"><b id="avatar"></b><div><strong id="identityName"></strong><small id="identityType"></small></div></div>
+<div id="totals"></div>
+<details id="localProfiles"><summary>Локальные профили</summary>
+<select id="profiles" aria-label="Локальный профиль"></select>
+<form id="newProfile"><input required maxlength="32" placeholder="Имя нового профиля" aria-label="Имя нового профиля"><button class="choice">Создать</button></form>
+<small>Профили открываются без пароля. У каждого свои задачи и история фокуса.</small></details>
+<h3>Синхронизация</h3>
+<small id="cloudNote">Tempo использует только свою папку на Яндекс Диске.</small>
+<form id="loginForm">
+<label id="copyLabel"><input type="checkbox" id="copyProgress">Скопировать задачи и историю этого профиля в аккаунт</label>
+<div id="otpStep" hidden><label for="otp">Код из браузера</label><input id="otp" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Вставьте код Яндекса целиком" disabled></div>
+<button class="choice" id="sendCode"><b>Я</b><span>Войти с Яндекс ID</span></button>
+<button type="button" class="choice" id="restartLogin" hidden>Отменить вход</button>
+<button type="button" class="choice" id="manualLogin" hidden>Яндекс показал код</button></form>
+<div id="connected" hidden><button class="choice primary" id="syncNow">Синхронизировать</button><button class="choice" id="signOut">Выйти из аккаунта</button></div>
+<small role="status" id="cloudStatus"></small>
+</dialog>
+<script src="cloud/config.js"></script><script src="cloud/yandex.js"></script><script src="cloud/progress.js"></script>
+<script src="landscape.js"></script><script src="app.js"></script><script src="cloud/account.js"></script></html>

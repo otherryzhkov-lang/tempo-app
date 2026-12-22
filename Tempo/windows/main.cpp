@@ -14,6 +14,8 @@ ICoreWebView2Controller* controller=nullptr;
 ICoreWebView2* web=nullptr;
 std::wstring title=L"Tempo",clockText;
 #include "focus.h"
+#include "update.h"
+#include "yandex.h"
 void error(){
  if(MessageBoxW(mainWnd,L"Не удалось открыть таймер. Проверьте Microsoft Edge WebView2 Runtime. Открыть страницу загрузки Microsoft?",title.c_str(),MB_YESNO|MB_ICONERROR)==IDYES)
   ShellExecuteW(nullptr,L"open",L"https://developer.microsoft.com/microsoft-edge/webview2/",nullptr,nullptr,SW_SHOW);
@@ -48,6 +50,16 @@ struct MessageHandler:Handler<ICoreWebView2WebMessageReceivedEventHandler>{
   LPWSTR p=nullptr;
   if(SUCCEEDED(args->TryGetWebMessageAsString(&p))){
    std::wstring value=p;CoTaskMemFree(p);
+   if(value.rfind(L"yandex:",0)==0){
+    LPWSTR src=nullptr;
+    if(SUCCEEDED(args->get_Source(&src))&&src){
+     wchar_t file[MAX_PATH];DWORD size=MAX_PATH;
+     if(!ya::page.empty()&&SUCCEEDED(PathCreateFromUrlW(src,file,&size,0))&&
+        _wcsicmp(file,ya::page.c_str())==0)ya::start(value.substr(7));
+     CoTaskMemFree(src);
+    }
+    return S_OK;
+   }
    if(value==L"extension"||value==L"copyPath"){
     wchar_t folder[MAX_PATH];GetModuleFileNameW(nullptr,folder,MAX_PATH);PathRemoveFileSpecW(folder);PathAppendW(folder,L"Tempo-Focus");
     if(value==L"copyPath"&&OpenClipboard(mainWnd)){
@@ -68,9 +80,12 @@ struct MessageHandler:Handler<ICoreWebView2WebMessageReceivedEventHandler>{
    if(value==L"pick"){PostMessageW(mainWnd,WM_APP+13,0,0);return S_OK;}
    if(value==L"review"){ShowWindow(mainWnd,SW_RESTORE);SetForegroundWindow(mainWnd);FlashWindow(mainWnd,TRUE);return S_OK;}
    if(value.rfind(L"block:",0)==0){configure(value.substr(6));return S_OK;}
-   if(value.rfind(L"https://github.com/",0)==0 && value.find(L"/releases/download/")!=std::wstring::npos &&
-      value.substr(value.size()-4)==L".exe"){
-    ShellExecuteW(nullptr,L"open",value.c_str(),nullptr,nullptr,SW_SHOW);
+   if(value.rfind(L"update:",0)==0){
+    LPWSTR source=nullptr;
+    if(SUCCEEDED(args->get_Source(&source))&&source){
+     if(wcsncmp(source,L"file:///",8)==0)updates::command(value.substr(7));
+     CoTaskMemFree(source);
+    }
     return S_OK;
    }
    clockText=value;
@@ -97,6 +112,7 @@ struct Created:Handler<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler
   GetModuleFileNameW(nullptr,file,MAX_PATH);PathRemoveFileSpecW(file);
   PathAppendW(file,L"index.html");
   if(FAILED(UrlCreateFromPathW(file,url,&size,0))||FAILED(web->Navigate(url)))error();
+  else ya::page=file;
   layout();return S_OK;
  }
 } created(L"{6c4819f3-c9b7-4260-8127-c9f5bde7f68c}");
@@ -133,6 +149,13 @@ LRESULT CALLBACK proc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
  case WM_SIZE:layout();return 0;
  case WM_MOVE:if(controller)controller->NotifyParentWindowPositionChanged();break;
  case WM_SETFOCUS:if(controller)controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);break;
+ case ya::done:ya::deliver((ya::Reply*)lp);return 0;
+ case updates::done:updates::received((updates::Bytes*)lp);return 0;
+ case WM_CLOSE:
+   if(updates::queued&&!updates::install(false)){
+    updates::queued=false;updates::status(L"installError");return 0;
+   }
+   break;
  case WM_DESTROY:PostQuitMessage(0);return 0;
  }
  return DefWindowProcW(h,msg,wp,lp);

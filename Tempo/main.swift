@@ -51,8 +51,11 @@ import WebKit
     }
     var window: NSWindow!
     var web: WKWebView!
+    var homePage: URL?
     var status: NSStatusItem?
     var timer: Timer?
+    var prepared: MacPackage?
+    var downloading=false, queued=false, restartAfterUpdate=false
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
         NSApp.mainMenu = menu
@@ -86,6 +89,7 @@ import WebKit
         web=WKWebView(frame:window.contentView!.bounds,configuration:config)
         window.contentView=web
         let file=Bundle.main.url(forResource:"index",withExtension:"html")!
+        homePage=file.standardizedFileURL
         web.loadFileURL(file,allowingReadAccessTo:file.deletingLastPathComponent())
         window.center()
         show()
@@ -98,6 +102,12 @@ import WebKit
     @objc func tick(){ enforce();web.evaluateJavaScript("tick()") }
     func userContentController(_ userContentController:WKUserContentController,didReceive message:WKScriptMessage){
         if let action=message.body as? [String:String]{
+            if let request=action["yandex"] {
+                if message.frameInfo.isMainFrame, let url=message.frameInfo.request.url,
+                   url.isFileURL, url.standardizedFileURL==homePage, web.url?.standardizedFileURL==homePage,
+                   url.lastPathComponent=="index.html" {yandex(request)}
+                return
+            }
             if action["author"]=="profile"{
                 NSWorkspace.shared.open(URL(string:"https://github.com/otherryzhkov-lang")!)
                 return
@@ -122,10 +132,9 @@ import WebKit
                 return
             }
         }
-        if let request=message.body as? [String:String],let link=request["release"],
-           let url=URL(string:link),url.scheme=="https",url.host=="github.com",
-           url.path.contains("/releases/download/"),url.pathExtension.lowercased()=="dmg" {
-            NSWorkspace.shared.open(url)
+        if let messageBody=message.body as? [String:String],let command=messageBody["update"],
+           message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL==true {
+            update(command)
             return
         }
         if let request=message.body as? [String:String],let json=request["save"],

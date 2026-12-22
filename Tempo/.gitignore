@@ -1,0 +1,9 @@
+.DS_Store
+/build/
+/releases/
+*.dmg
+*.exe
+*.zip
+__pycache__/
+
+*.p256

@@ -8,7 +8,9 @@ prefs=window.savedPrefs||prefs
 const data=Object.assign({tasks:[],log:[],theme:0,day:'auto',motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,volume:32,mini:true},prefs)
 let goal=4
 let minutes=prefs.minutes||[25,5,15],sound=prefs.sound??true,mode=0,count=0,end=0,left=minutes[0]*60000,audio
+let onProgress=()=>{}
 function save(){
+ onProgress()
  Object.assign(data,{minutes,sound})
  if(native)native.postMessage({save:JSON.stringify(data)})
  else localStorage.pomodoro=JSON.stringify(data)
@@ -64,7 +66,7 @@ function tick(){
    for(const d of all('dialog[open]'))d.close()
    $('#remaining').textContent='Осталось задач: '+pending.length+'. Три дополнительные сессии по '+minutes[0]+' мин можно начать сразу.'
    $('#review').showModal()
-   $('#complete').onclick=()=>{pending.forEach(t=>t.done=true);save();tasks();$('#review').close();celebrate()}
+   $('#complete').onclick=()=>{pending.forEach(t=>{t.done=true;t.changed=Math.max(Date.now(),t.changed+1)});save();tasks();$('#review').close();celebrate()}
    native?.postMessage({attention:'review'});win?.postMessage('review')
    return
   }
@@ -84,7 +86,7 @@ $('#toggle').onclick=toggle
 $('#sound').onclick=()=>{sound=!sound;save();render()}
 $('#settings').onclick=()=>{inputs.forEach((el,i)=>el.value=minutes[i]);syncPreset();if(!download.hidden)$('#updates').open=true;dialog.showModal()}
 $('#close').onclick=()=>dialog.close()
-$('#config').onsubmit=e=>{e.preventDefault();if(!storeRepo())return;let old=minutes[mode];minutes=inputs.map(el=>+el.value);save();dialog.close();if(old!==minutes[mode])select(mode)}
+$('#config').onsubmit=e=>{e.preventDefault();let old=minutes[mode];minutes=inputs.map(el=>+el.value);save();dialog.close();if(old!==minutes[mode])select(mode)}
 onkeydown=e=>{if(e.code==='Space'&&!$('dialog[open]')&&!e.target.matches('input,select,summary')&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}}
 
 const panel=$('#panel'), all=s=>[...document.querySelectorAll(s)]
@@ -121,12 +123,12 @@ function tasks(){
  for(const t of list){
   const row=node('div',items);row.className='task'
   const check=node('input',row);check.type='checkbox';check.checked=t.done;check.ariaLabel='Выполнено'
-  check.onchange=()=>{t.done=check.checked;save();tasks()
+  check.onchange=()=>{t.done=check.checked;t.changed=Math.max(Date.now(),t.changed+1);save();tasks()
    if(t.done&&list.every(item=>item.done))celebrate()}
   const title=node('button',row,t.text);title.className='name'
   title.onclick=()=>check.click()
   const del=node('button',row,'×');del.title='Удалить задачу'
-  del.onclick=()=>{data.tasks=data.tasks.filter(item=>item!==t);save();tasks()}
+  del.onclick=()=>{data.removed[t.id]=true;data.tasks=data.tasks.filter(item=>item!==t);save();tasks()}
  }
 }
 $('#about').onclick=()=>$('#history').showModal()
@@ -147,7 +149,7 @@ $('#add').onsubmit=e=>{
  e.preventDefault()
  const input=$('#add input'),text=input.value.trim()
  if(!text)return
- data.tasks.push({text,date:today(),done:false})
+ data.tasks.push({id:tempoId(),changed:Date.now(),text,date:today(),done:false})
  input.value='';save();tasks();input.focus()
 }
 const presets=[[25,5,15],[50,10,20],[90,15,30]]
@@ -292,65 +294,93 @@ setInterval(refresh,30000)
 
 document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('sleep',document.hidden);if(!document.hidden){tick();refresh()}})
 
-const version='3.3.1'
-function repository(value){
- const path=value.trim().replace(/^(https:\/\/)?github\.com\//i,'').replace(/\/$/,'').replace(/\.git$/i,'')
- return /^[a-z\d][a-z\d-]*\/[a-z\d_-][a-z\d._-]*$/i.test(path)?path:''
-}
-function releaseInfo(release,repo,mac){
+const version='3.4.0'
+const repo='otherryzhkov-lang/tempo-app'
+function releaseInfo(release,mac){
  const tag=release.tag_name
- if(!/^v?\d+\.\d+(\.\d+)?$/.test(tag))throw Error('format')
- const parts=v=>v.replace(/^v/,'').split('.').map(Number)
- const a=parts(tag),b=parts(version)
- const diff=a.map((n,i)=>n-(b[i]||0)).find(n=>n!==0)||0
- if(diff<=0)return null
- const base='https://github.com/'+repo+'/releases/download/'+tag+'/'
- const asset=release.assets.find(item=>(mac?/^Tempo[\w.-]*\.dmg$/i:/^Tempo[\w.-]*x64\.exe$/i).test(item.name)&&item.browser_download_url.toLowerCase()===(base+item.name).toLowerCase())
- if(!asset)throw Error('missing')
- return {tag,url:asset.browser_download_url}
+ const match=/^v?(\d+\.\d+(?:\.\d+)?)$/.exec(tag)||/^Tempo\s+v?(\d+\.\d+(?:\.\d+)?)$/i.exec(release.name)
+ if(!match)throw Error('format')
+ const parts=match[1].split('.').map(Number)
+ const here=version.split('.').map(Number)
+ if((here.map((n,i)=>(parts[i]||0)-n).find(Boolean)||0)<=0)return null
+ const next=match[1]
+ const name=mac?'Tempo-'+next+'-macOS-arm64.zip':'Tempo-Setup-'+next+'-x64.exe'
+ const base='https://github.com/'+repo+'/releases/download/v'+next+'/'
+ const signed=tag==='v'+next&&[name,name+'.sig'].every(file=>release.assets?.some(a=>a.name===file&&a.browser_download_url===base+file))
+ return {next,signed}
 }
-const repoField=$('#repo'),autoField=$('#auto'),result=$('#result'),download=$('#download')
-repoField.value=data.repo||'';autoField.checked=!!data.auto
-result.textContent='Укажите публичный репозиторий Tempo, которому доверяете. Установка вручную.'
-let pending=0
-function clearUpdate(){
- pending++;download.hidden=true;$('#settings').classList.remove('available')
- result.textContent=''
+const autoField=$('#auto'),result=$('#result'),download=$('#download'),check=$('#check'),later=$('#later')
+delete data.repo
+autoField.checked=data.auto!==false
+$('#background').checked=data.background!==false
+for(const field of [autoField,$('#background')])field.onchange=()=>{
+ data.auto=autoField.checked;data.background=$('#background').checked;save()
 }
-repoField.oninput=clearUpdate
-function storeRepo(){
- const repo=repository(repoField.value)
- if(repoField.value.trim()&&!repo||autoField.checked&&!repo){
-  result.textContent='Введите адрес вида github.com/владелец/репозиторий.'
-  $('#updates').open=true;repoField.focus();return false
+function updater(command){
+ if(native)native.postMessage({update:command})
+ else win?.postMessage('update:'+command)
+}
+function updateStatus(state){
+ check.disabled=state==='loading'||state==='installing'||state==='ready'
+ download.hidden=state!=='ready'
+ later.hidden=download.hidden
+ result.textContent={
+  loading:'Скачиваем и проверяем обновление…',
+  ready:'Tempo '+targetVersion+' готова к установке.',
+  installing:'Устанавливаем обновление…',
+  failed:'Не удалось скачать или проверить обновление. Попробуйте ещё раз.',
+  installError:'Не удалось установить обновление. Проверьте права на папку Tempo или установите вручную.'
+ }[state]
+ if(state==='installError'||state==='failed'){
+  download.hidden=false;download.textContent='Открыть выпуск на GitHub';download.onclick=()=>updater('release')
  }
- data.repo=repo;data.auto=autoField.checked;return true
 }
+let targetVersion
 async function checkUpdates(){
- const repo=data.repo
- if(!repo)return
- clearUpdate()
- const id=pending
+ if(check.disabled)return
+ check.disabled=true;download.hidden=true;later.hidden=true
+ $('#settings').classList.remove('available')
  result.textContent='Проверяем GitHub…'
  try{
-  const response=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)})
+  const response=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)})
   if(!response.ok)throw Error(String(response.status))
-  const update=releaseInfo(await response.json(),repo,!!native)
-  if(id!==pending)return
+  const update=releaseInfo(await response.json(),!!native)
+  check.disabled=false
   if(!update){result.textContent='Установлена актуальная версия Tempo '+version;return}
-  result.textContent='Доступна Tempo '+update.tag+' · '+repo
+  targetVersion=update.next
+  result.textContent='Доступна Tempo '+targetVersion
   $('#settings').classList.add('available');download.hidden=false
-  download.onclick=()=>{
-   if(native)native.postMessage({release:update.url})
-   else if(win)win.postMessage(update.url)
-   else window.open(update.url,'_blank','noopener')
+  if(!update.signed||(!native&&!win)){
+   result.textContent+='. Для этого выпуска доступна ручная установка.'
+   download.textContent='Открыть выпуск на GitHub'
+   download.onclick=()=>native||win?updater('release'):window.open('https://github.com/'+repo+'/releases/latest','_blank','noopener')
+   return
   }
+  function prepare(){
+   updateStatus('loading')
+   download.textContent='Установить и перезапустить'
+   download.onclick=()=>{
+    if(end){result.textContent='Таймер запущен. Выберите установку при выходе или приостановите таймер.';return}
+    save();updateStatus('installing');updater('install')
+   }
+   later.textContent='Установить при выходе'
+   let queued=false
+   later.onclick=()=>{
+    queued=!queued;updater(queued?'queue':'cancel')
+    later.textContent=queued?'Отменить установку при выходе':'Установить при выходе'
+    result.textContent=queued?'Tempo обновится при выходе из приложения.':'Обновление готово к установке.'
+   }
+   updater('fetch:'+targetVersion)
+  }
+  download.textContent='Скачать обновление';download.onclick=prepare
+  if($('#background').checked)prepare()
  }catch(e){
-  if(id===pending)result.textContent=e.message==='404'?'Нет опубликованных релизов или репозиторий недоступен.':e.message==='missing'?'В новом релизе нет установщика для этой системы.':'Не удалось проверить обновления. Проверьте сеть и адрес репозитория.'
+  check.disabled=false
+  result.textContent=({'404':'Публичный выпуск пока недоступен.','403':'GitHub ограничил запросы. Повторите позже.','429':'Слишком много запросов. Повторите позже.',format:'Не удалось определить версию выпуска.'})[e.message]||'GitHub недоступен. Проверьте подключение к интернету.'
  }
 }
-$('#check').onclick=()=>{if(storeRepo()){save();checkUpdates()}}
-if(data.auto&&repository(data.repo||''))checkUpdates()
+check.onclick=checkUpdates
+if(autoField.checked)checkUpdates()
 function resetCycle(){goal=4;count=0;select(0)}
 $('#restart').onclick=()=>$('#confirmReset').showModal()
 $('#cancelReset').onclick=()=>$('#confirmReset').close()
