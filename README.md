@@ -1,4 +1,4 @@
-# 🍅 Tempo 3.3.1 — Find Your Focus
+# 🍅 Tempo — Find Your Focus
 
 > Твой ритм. Твоё время. Твоя концентрация.
 
