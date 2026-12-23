@@ -37,7 +37,7 @@ async function fake(op,url,token,body){
  if(op==='api'){
   assert.equal(token,'sample')
   const u=new URL(url)
-  if(u.host==='login.yandex.ru')return JSON.stringify({id:'7654321',login:'test',client_id:clientID})
+  if(u.host==='login.yandex.ru')return JSON.stringify({id:'7654321',login:'test',client_id:clientID,default_avatar_id:'123-abc'})
   assert.equal(u.host,'cloud-api.yandex.net')
   assert(u.searchParams.get('path').startsWith('app:/'))
   if(u.pathname.endsWith('/resources'))return JSON.stringify({_embedded:{items:[...files.keys()].map(name=>({type:'file',name})),total:files.size}})
@@ -55,7 +55,7 @@ async function run(){
  const api=context.window.create(fake)
  const flow=await api.begin(clientID)
  assert.equal(opened.searchParams.get('client_id'),clientID)
- assert.equal(opened.searchParams.get('scope'),'cloud_api:disk.app_folder')
+ assert.equal(opened.searchParams.get('scope'),'cloud_api:disk.app_folder login:avatar')
  assert.equal(opened.searchParams.get('redirect_uri'),'http://127.0.0.1:48638/callback')
  assert.match(flow.state,/^[a-f0-9]{32}$/)
  callback='state=invalid&code=sample'
@@ -68,6 +68,9 @@ async function run(){
  await api.login(flow,'0123456')
  assert.equal(receivedCode,'0123456')
  const user=await api.login(flow,'  Ab12cd34ef56gh78  ')
+ assert.equal(user.avatar,'123-abc')
+ assert.equal(await api.photo(user),'123-abc')
+ await assert.rejects(api.photo({...user,id:'999'}),/identity/)
  assert.equal(receivedCode,'Ab12cd34ef56gh78')
  const driveA=api.drive(user),driveB=api.drive(user),devA=tempoId(),devB=tempoId()
  for(const invalid of ['test.disk.yandex.net:444','test.disk.yandex.net.evil.example','fake@disk.yandex.net:443']){

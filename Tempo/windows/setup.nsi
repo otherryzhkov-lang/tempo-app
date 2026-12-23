@@ -4,16 +4,16 @@ Unicode True
 !include "FileFunc.nsh"
 Var RestartTempo
 Name "Tempo"
-OutFile "../Tempo-Setup-3.4.0-x64.exe"
+OutFile "../Tempo-Setup-3.5.0-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\Tempo"
 RequestExecutionLevel user
-VIProductVersion "3.4.0.0"
+VIProductVersion "3.5.0.0"
 VIAddVersionKey /LANG=1049 "ProductName" "Tempo"
 VIAddVersionKey /LANG=1049 "CompanyName" "otherryzhkov-lang"
 VIAddVersionKey /LANG=1049 "LegalCopyright" "© 2026 otherryzhkov-lang"
 VIAddVersionKey /LANG=1049 "FileDescription" "Установка Tempo"
-VIAddVersionKey /LANG=1049 "FileVersion" "3.4.0"
-VIAddVersionKey /LANG=1049 "ProductVersion" "3.4.0"
+VIAddVersionKey /LANG=1049 "FileVersion" "3.5.0"
+VIAddVersionKey /LANG=1049 "ProductVersion" "3.5.0"
 SetCompressor /SOLID lzma
 !define MUI_ICON "../build/win/icon.ico"
 !define MUI_UNICON "../build/win/icon.ico"
@@ -82,7 +82,7 @@ Section
  WriteRegStr HKCU "${KEY}" "URLInfoAbout" "https://github.com/otherryzhkov-lang"
  WriteRegStr HKCU "${KEY}" "Publisher" "otherryzhkov-lang"
  WriteRegStr HKCU "${KEY}" "DisplayName" "Tempo"
- WriteRegStr HKCU "${KEY}" "DisplayVersion" "3.4.0"
+ WriteRegStr HKCU "${KEY}" "DisplayVersion" "3.5.0"
  WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\Tempo.exe"
  WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
  WriteRegDWORD HKCU "${KEY}" "NoModify" 1

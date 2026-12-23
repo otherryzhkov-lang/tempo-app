@@ -18,3 +18,4 @@ for file in "$zip" "$exe"; do
  swift updates/sign.swift "$version" "$dest/$file"
 done
 (cd "$dest"; shasum -a 256 *.zip *.exe *.dmg *.sig > SHA256SUMS.txt; shasum -a 256 -c SHA256SUMS.txt)
+node updates/site.cjs

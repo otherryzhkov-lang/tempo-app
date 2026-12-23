@@ -9,7 +9,7 @@ const sent=[]
 let release={tag_name:'Focus',name:'Tempo 3.3.1'}
 const context=vm.createContext({$,data:{auto:false,repo:'wrong/repo'},AbortSignal,save(){},end:0,
  native:{postMessage({update}){sent.push(update)}},fetch:async url=>{
-  assert.equal(url,'https://api.github.com/repos/otherryzhkov-lang/tempo-app/releases/latest')
+  assert.equal(url,'https://tempo-focus.github.io/latest.json')
   return {ok:true,json:async()=>release}
  }})
 vm.runInContext(ui,context)
@@ -19,7 +19,7 @@ async function test(){
  assert.equal(context.data.repo,undefined)
  const name='Tempo-9.0.0-macOS-arm64.zip'
  const exe='Tempo-Setup-9.0.0-x64.exe'
- release={tag_name:'v9.0.0',assets:[name,name+'.sig',exe,exe+'.sig'].map(name=>({name,browser_download_url:'https://github.com/otherryzhkov-lang/tempo-app/releases/download/v9.0.0/'+name}))}
+ release={tag_name:'v9.0.0',assets:[name,name+'.sig',exe,exe+'.sig'].map(name=>({name,browser_download_url:'https://tempo-focus.github.io/downloads/'+name}))}
  assert(context.releaseInfo(release,false).signed)
  release.assets[1].browser_download_url='https://invalid.example'
  assert(!context.releaseInfo(release,true).signed)

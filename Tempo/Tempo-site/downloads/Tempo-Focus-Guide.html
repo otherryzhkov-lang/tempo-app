@@ -1,0 +1,28 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tempo Focus · Подключение</title>
+<style>body{margin:0;background:linear-gradient(155deg,#c7e9e3,#fff7de) fixed;color:#113f3d;font:16px/1.55 system-ui}main{max-width:620px;margin:5vh auto;padding:32px;background:#fffcf6;border-radius:26px}h1{margin:0;letter-spacing:-1px}summary{cursor:pointer;font-size:20px;font-weight:650}details{background:#e8f2ed;border-radius:16px;padding:18px;margin:16px 0}li{margin:10px 0}code{user-select:all;overflow-wrap:anywhere}a{color:#10685c}</style>
+<main><h1>Подключение Tempo Focus</h1>
+<p>Откройте <b>Tempo → Блокировка → Подключить Tempo Focus</b>. Выберите браузер и оставьте окно открытым. Установочные файлы уже внутри приложения.</p>
+<details open><summary>Safari на Mac</summary><ol>
+<li>В Safari нажмите ⌘, и в дополнительных настройках включите функции для веб-разработчиков.</li>
+<li>Во вкладке «Разработчик» выберите «Добавить временное расширение». Подтвердите запрос Safari для Tempo Focus.</li>
+<li>Выберите <b>Tempo-Focus-Safari.zip</b> без распаковки. Если нет архива, нажмите в Tempo «Скопировать путь к папке», затем в окне выбора Safari нажмите ⇧⌘G, вставьте путь и нажмите Enter. Подтвердите выбор папки.</li></ol>
+<a href="https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension">По правилам Safari</a> временное расширение удаляется через 24 часа или при выходе из браузера.</details>
+<details><summary>Google Chrome и Microsoft Edge</summary><ol>
+<li>Введите в адресную строку <code>chrome://extensions</code> или <code>edge://extensions</code> и нажмите Enter.</li>
+<li>Включите режим разработчика. Нажмите «Загрузить распакованное расширение».</li>
+<li>В Tempo скопируйте путь к папке. В окне выбора на Mac нажмите ⇧⌘G, в Windows — Alt+D. Вставьте путь, нажмите Enter и выберите папку Tempo-Focus. Если используете отдельный ZIP, сначала распакуйте его и выберите папку с manifest.json. Не перемещайте эту папку после установки.</li></ol></details>
+<details><summary>Яндекс Браузер</summary><ol>
+<li>Введите <code>browser://extensions</code> в адресную строку и нажмите Enter.</li>
+<li>Включите «Режим разработчика» и нажмите «Загрузить распакованное расширение».</li>
+<li>В Tempo нажмите «Скопировать путь к папке». В окне выбора на Mac нажмите ⇧⌘G, в Windows — Alt+D. Вставьте путь, нажмите Enter и выберите папку <b>Tempo-Focus</b> с файлом manifest.json. Если используете архив, предварительно распакуйте его.</li>
+<li>Включите Tempo Focus и обновите открытые вкладки.</li></ol></details>
+<details><summary>Firefox</summary><ol>
+<li>Перейдите по адресу <code>about:debugging#/runtime/this-firefox</code>. Можно также открыть <code>about:debugging</code> и выбрать «Этот Firefox».</li>
+<li>Нажмите «Загрузить временное дополнение».</li>
+<li>Скопируйте путь из Tempo. В окне выбора на Mac нажмите ⇧⌘G, в Windows — Alt+D. Вставьте путь, нажмите Enter и выберите <b>manifest.json</b> внутри папки Tempo-Focus. Если используете архив, предварительно распакуйте его.</li>
+<li>Проверьте доступ к сайтам в <code>about:addons</code> → Tempo Focus → «Разрешения».</li></ol>
+После перезапуска Firefox временное дополнение потребуется загрузить повторно. <a href="https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/">Инструкция Mozilla</a>.</details>
+<h2>Как проверить</h2>
+<p>Включите расширение и разрешите ему доступ к нужным сайтам и локальному адресу <code>127.0.0.1</code>. Нажмите значок Tempo Focus в меню расширений. В мастере появится «Связь с Tempo установлена».</p>
+<p>Выберите сайт в разделе «Блокировка», запустите «Фокус» и обновите вкладку сайта. Во время паузы и перерыва ограничение снимается. Проверка связи сама по себе не проверяет разрешения для каждого сайта.</p>
+<p>Если связи нет, проверьте, что открыто окно подключения в новой сборке Tempo, и нажмите «Проверить ещё раз». Для удаления откройте настройки расширений браузера и выберите Tempo Focus → «Удалить».</p><p>© 2026 <a href="https://github.com/otherryzhkov-lang">otherryzhkov-lang</a></p></main></html>

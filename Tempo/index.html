@@ -47,16 +47,39 @@ small{display:block;color:#52706a;line-height:1.4;margin-top:18px}
 <button class="circle" id="skip" title="Следующий этап"><svg viewBox="0 0 24 24"><path d="M5 5l11 7-11 7zM19 5v14"/></svg></button></section>
 <div class="row"><div id="dots"></div><span id="round"></span></div>
 <div class="tools"><button id="shield">Блокировка</button><button id="restart">Сбросить цикл</button></div></main>
-<dialog><form id="config"><button id="close" type="button" aria-label="Закрыть">×</button><h2>Настройки</h2><button id="about" type="button">Что нового · Tempo 3.4.0 <span>›</span></button>
-<button type="button" class="choice" id="accountOpen"><span>Аккаунт и прогресс</span><strong id="accountName">На устройстве</strong></button>
+<dialog id="settingsDialog"><button id="close" type="button" aria-label="Закрыть">×</button><h2>Настройки</h2>
+<div id="settingsTabs" role="group" aria-label="Разделы настроек">
+<button aria-controls="account">Аккаунт</button><button aria-controls="config">Таймер</button><button aria-controls="info">О программе</button></div>
+<div id="account" hidden>
+<div class="identity"><b id="avatar"></b><div><strong id="identityName"></strong><small id="identityType"></small></div></div>
+<small id="photoStatus" role="status" hidden></small>
+<button id="photoAccess" class="choice" hidden>Подключить фото Яндекса</button>
+<div id="totals"></div>
+<details id="localProfiles"><summary>Локальные профили</summary>
+<select id="profiles" aria-label="Локальный профиль"></select>
+<form id="newProfile"><input required maxlength="32" placeholder="Имя нового профиля" aria-label="Имя нового профиля"><button class="choice">Создать</button></form>
+<small>Профили открываются без пароля. У каждого свои задачи и история фокуса.</small></details>
+<h3>Синхронизация</h3>
+<small id="cloudNote">Tempo использует только свою папку на Яндекс Диске.</small>
+<form id="loginForm">
+<label id="copyLabel"><input type="checkbox" id="copyProgress">Скопировать задачи и историю этого профиля в аккаунт</label>
+<div id="otpStep" hidden><label for="otp">Код из браузера</label><input id="otp" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Вставьте код Яндекса целиком" disabled></div>
+<button class="choice" id="sendCode"><b>Я</b><span>Войти с Яндекс ID</span></button>
+<button type="button" class="choice" id="restartLogin" hidden>Отменить вход</button>
+<button type="button" class="choice" id="manualLogin" hidden>Яндекс показал код</button></form>
+<div id="connected" hidden><button class="choice primary" id="syncNow">Синхронизировать</button><button class="choice" id="signOut">Выйти из аккаунта</button></div>
+<small role="status" id="cloudStatus"></small>
+</div>
+<form id="config" hidden>
 <div id="presets"></div>
 <div class="duration"><label for="min0">Фокус</label><div><button type="button" aria-label="Уменьшить — Фокус">−</button><input id="min0" type="number" min="1" max="99" required><span>мин</span><button type="button" aria-label="Увеличить — Фокус">+</button></div></div>
 <div class="duration"><label for="min1">Короткий перерыв</label><div><button type="button" aria-label="Уменьшить — Короткий перерыв">−</button><input id="min1" type="number" min="1" max="99" required><span>мин</span><button type="button" aria-label="Увеличить — Короткий перерыв">+</button></div></div>
 <div class="duration"><label for="min2">Долгий перерыв</label><div><button type="button" aria-label="Уменьшить — Долгий перерыв">−</button><input id="min2" type="number" min="1" max="99" required><span>мин</span><button type="button" aria-label="Увеличить — Долгий перерыв">+</button></div></div>
 <label id="miniRow" hidden>Мини-таймер при сворачивании<input type="checkbox" id="mini"></label><small>Фокус и перерывы запускаются по очереди автоматически. Каждый четвёртый перерыв — долгий. Изменение длительности текущего этапа сбросит таймер.</small>
-<button class="primary">Сохранить</button>
-<details id="updates"><summary>Обновления через GitHub</summary>
-<small id="repo">github.com/otherryzhkov-lang/tempo-app</small>
+<button class="primary">Сохранить</button></form>
+<div id="info" hidden><button id="about" type="button">Что нового · Tempo 3.5.0 <span>›</span></button>
+<details id="updates"><summary>Обновления с сайта Tempo</summary>
+<small id="repo">https://tempo-focus.github.io/</small>
 <label>Проверять при запуске<input id="auto" type="checkbox"></label>
 <label>Скачивать в фоне<input id="background" type="checkbox"></label>
 <button type="button" id="check">Проверить обновления</button>
@@ -84,7 +107,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-<!--/license--></pre></details></form></dialog>
+<!--/license--></pre></details></div></dialog>
 <footer>
 <button data-view="tasks"><svg viewBox="0 0 24 24"><path d="m2 6 2 2 4-5M11 6h10M2 16l2 2 4-5M11 16h10"/></svg>Задачи</button>
 <button data-view="stats"><svg viewBox="0 0 24 24"><path d="M5 20V10m7 10V4m7 16v-7" stroke-width="3"/></svg>Статистика</button>
@@ -100,10 +123,18 @@ SOFTWARE.
 <small>Нажмите на выбранный звук ещё раз, чтобы выключить его. Сигнал таймера настраивается отдельно.</small></article>
 <article id="styles"><h2>Оформление</h2><div class="grid" id="themes"></div>
 <label>Время суток<select id="day"><option value="auto">Автоматически</option><option value="day">День</option><option value="sunset">Закат</option><option value="night">Ночь</option></select></label>
-<label>Анимация<input type="checkbox" id="motion"></label></article></dialog>
+<label>Анимация<input type="checkbox" id="motion"></label>
+<h3>Главный экран</h3>
+<button type="button" class="choice" id="arrange">Размер и расположение блоков ↗</button>
+<h3>Стиль таймера</h3><div id="faces" aria-label="Стиль таймера" role="group"></div>
+<h3>Шрифт таймера</h3><div id="fonts" aria-label="Шрифт таймера" role="group"></div></article></dialog>
 <dialog id="history"><button class="close" aria-label="Закрыть">×</button><h2>Что нового</h2>
 <details open><summary>2026</summary>
 <div class="releaseNotes">
+<h3>3.5.0 · Главный экран и профили</h3>
+<p>В «Темах» можно перемещать таймер, список задач и нижнюю панель, а также менять масштаб каждого блока от 70 до 140%. Для таймера доступны четыре стиля и шесть вариантов шрифта с предпросмотром.</p>
+<p>Настройки разделены на «Аккаунт», «Таймер» и «О программе». Сразу открывается профиль. Если вы разрешили доступ к фотографии Яндекс ID, она появится рядом с именем.</p>
+<p>Tempo проверяет и загружает обновления с сайта tempo-focus.github.io. Перед установкой приложение проверяет цифровую подпись пакета.</p>
 <h3>3.4.0 · Профили и синхронизация</h3>
 <p>Начните день на Mac и продолжите на Windows. Войдите с одним Яндекс ID на обоих устройствах.</p>
 <h4>Отдельные профили</h4>
@@ -139,24 +170,5 @@ SOFTWARE.
 <button id="showFolder" class="choice">Показать папку</button>
 <small id="expiry"></small><p id="connection" role="status"></p></dialog>
 <dialog id="party"><div class="seal">✓</div><h2>Все задачи выполнены!</h2><p>Отличная работа. Время отдохнуть.</p><button class="primary">Готово</button></dialog>
-<dialog id="account">
-<button class="close" aria-label="Закрыть">×</button><h2>Аккаунт</h2>
-<div class="identity"><b id="avatar"></b><div><strong id="identityName"></strong><small id="identityType"></small></div></div>
-<div id="totals"></div>
-<details id="localProfiles"><summary>Локальные профили</summary>
-<select id="profiles" aria-label="Локальный профиль"></select>
-<form id="newProfile"><input required maxlength="32" placeholder="Имя нового профиля" aria-label="Имя нового профиля"><button class="choice">Создать</button></form>
-<small>Профили открываются без пароля. У каждого свои задачи и история фокуса.</small></details>
-<h3>Синхронизация</h3>
-<small id="cloudNote">Tempo использует только свою папку на Яндекс Диске.</small>
-<form id="loginForm">
-<label id="copyLabel"><input type="checkbox" id="copyProgress">Скопировать задачи и историю этого профиля в аккаунт</label>
-<div id="otpStep" hidden><label for="otp">Код из браузера</label><input id="otp" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Вставьте код Яндекса целиком" disabled></div>
-<button class="choice" id="sendCode"><b>Я</b><span>Войти с Яндекс ID</span></button>
-<button type="button" class="choice" id="restartLogin" hidden>Отменить вход</button>
-<button type="button" class="choice" id="manualLogin" hidden>Яндекс показал код</button></form>
-<div id="connected" hidden><button class="choice primary" id="syncNow">Синхронизировать</button><button class="choice" id="signOut">Выйти из аккаунта</button></div>
-<small role="status" id="cloudStatus"></small>
-</dialog>
 <script src="cloud/config.js"></script><script src="cloud/yandex.js"></script><script src="cloud/progress.js"></script>
 <script src="landscape.js"></script><script src="app.js"></script><script src="cloud/account.js"></script></html>

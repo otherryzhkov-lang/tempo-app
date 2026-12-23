@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo — Помодоро-таймер для macOS и Windows</title>
+<link rel="icon" href="tempo.png">
+<link rel="stylesheet" href="site.css">
+<header>
+ <canvas aria-hidden="true"></canvas><div id="air"></div>
+ <nav><a class="brand" href="#"><img src="tempo.png" alt="">Tempo</a>
+ <a href="#about">Возможности</a><a href="#faq">FAQ</a>
+ <a href="https://github.com/otherryzhkov-lang/tempo-app">GitHub ↗</a></nav>
+ <div class="hero">
+ <small>POMODORO · 3.4.0</small>
+ <h1>Время для фокуса</h1>
+ <p>Выберите задачу и уделите ей 25 минут.<br>Tempo подскажет, когда пора отдохнуть.</p>
+ <div class="buttons">
+ <a download href="downloads/Tempo-3.4.0.dmg"><svg viewBox="0 0 24 24"><path d="M17 1c0 3-2 5-5 5 0-3 2-5 5-5M21 9c-4 3-3 7 1 8-1 3-3 6-5 6-2 0-3-2-6-1-3 1-4 2-6-1C1 16 1 9 6 7c3-1 4 1 6 1 2 0 5-3 9 1"/></svg>Скачать для macOS</a>
+ <a download href="downloads/Tempo-Setup-3.4.0-x64.exe"><svg viewBox="0 0 24 24"><path d="M2 3h9v9H2zm11 0h9v9h-9zM2 14h9v9H2zm11 0h9v9h-9z"/></svg>Скачать для Windows</a>
+ </div>
+ <a class="hint" href="#install">macOS 13+ (Apple Silicon) · Windows x64</a>
+ </div>
+ <div class="themes" aria-label="Оформление" role="group">
+ <button aria-pressed="true">☀ День</button><button aria-pressed="false">◒ Закат</button><button aria-pressed="false">☾ Ночь</button>
+ <button aria-pressed="false">● Чёрная</button><button aria-pressed="false">○ Белая</button>
+ </div>
+</header>
+<main>
+ <section id="about">
+ <div><h2>Одна задача за раз</h2>
+ <h3>Свой ритм</h3><p>Начните с 25 минут работы и 5 минут отдыха или настройте интервалы под себя. Перерывы запускаются автоматически.</p>
+ <h3>Меньше отвлечений</h3><p>Отметьте приложения и сайты, которые мешают работать. Tempo ограничит доступ к ним на время фокуса.</p>
+ <h3>Прогресс за месяц</h3><p>Посмотрите, сколько времени ушло на задачи и сколько дней подряд вы занимались.</p></div>
+ <img src="Tempo-preview.jpg" alt="Список задач и таймер в окне Tempo">
+ </section>
+ <article id="faq"><h2>Частые вопросы</h2>
+ <details id="install"><summary>Как установить Tempo?</summary>
+ <p>На Mac с чипом Apple откройте DMG и перетащите Tempo в «Программы». Сборка подписана локально и не прошла нотариальную проверку Apple.</p>
+ <p>На Windows x64 запустите EXE. Для работы нужен <a href="https://developer.microsoft.com/microsoft-edge/webview2/">WebView2 Runtime</a>. Установщик без подписи издателя, запуск на Windows пока не проверен.</p></details>
+ <details><summary>Нужны ли подписка и аккаунт?</summary><p>Tempo бесплатно. Таймер, список задач и статистика работают без регистрации и интернета.</p></details>
+ <details><summary>Как перенести прогресс на другой компьютер?</summary><p>На обоих устройствах откройте «Настройки → Аккаунт» и войдите с одним Яндекс ID. Для синхронизации задач, истории и настроек разрешите доступ к портрету и папке приложения на Яндекс Диске.</p></details>
+ <details><summary>Как блокировать сайты во время работы?</summary><p>Откройте «Блокировка → Подключить Tempo Focus» и выберите браузер. Расширение входит в установщик. На перерыве сайты снова откроются.</p><p><a href="downloads/Tempo-Focus-Guide.html">Инструкция</a> · <a download href="downloads/Tempo-Focus.zip">Tempo Focus</a> · <a download href="downloads/Tempo-Focus-Safari.zip">Для Safari</a></p></details>
+ <details><summary>Что будет, если я не успею закончить задачи?</summary><p>В конце цикла можно добавить три рабочие сессии или остановить таймер. Незавершённые задачи останутся в списке.</p></details>
+ </article>
+ <footer><a href="https://github.com/otherryzhkov-lang">© otherryzhkov-lang</a><a href="LICENSE" download>MIT License</a><a href="#">Наверх ↑</a></footer>
+</main>
+<script src="landscape.js"></script>
+<script>
+const $ = selector => document.querySelector(selector)
+const buttons = document.querySelectorAll('.themes button')
+let selected=0
+try { selected=Number(localStorage.tempoSiteTheme)||0 } catch {}
+if(!buttons[selected]) selected=0
+function render(){
+ paint([0,0,0,8,9][selected],['day','sunset','night','day','day'][selected],false)
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===selected))
+}
+buttons.forEach((button,index)=>button.onclick=()=>{
+ selected=index
+ try { localStorage.tempoSiteTheme=index } catch {}
+ render()
+})
+$('.hint').onclick=()=>$('#install').open=true
+if(location.hash==='#install') $('#install').open=true
+window.addEventListener('resize',render)
+render()
+</script>
+</html>

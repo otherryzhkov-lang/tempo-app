@@ -15,7 +15,7 @@ function applyPrefs(){
  const p=data.preferences
  if(!p||locked())return
  const durationChanged=minutes[0]!==p.minutes[0]
- if(!dialog.open||box.open||inputs.every((v,i)=>+v.value===minutes[i])){
+ if(!dialog.open||inputs.every((v,i)=>+v.value===minutes[i])){
   minutes=[...p.minutes]
   if(durationChanged)left=minutes[0]*60000
   inputs.forEach((v,i)=>v.value=minutes[i]);syncPreset()
@@ -41,12 +41,40 @@ data.preferences??=currentPrefs(0)
 let applied=JSON.stringify(currentPrefs(0))
 for(const t of data.tasks){t.id??=tempoId();t.changed??=0}
 let user=null,working=false,syncing=false,timeout,epoch=0
-let baseline='',expired=false
+let baseline='',expired=false,photoError=''
+function photoStatus(){
+ const note=$('#photoStatus'),button=$('#photoAccess')
+ const visible=active()&&user
+ note.textContent=!visible?'':photoError||(user.avatar===''?'В Яндекс ID нет фотографии.':
+  !user.avatar?'Для фотографии подтвердите доступ к портрету в Яндекс ID.':'')
+ note.hidden=!note.textContent
+ button.hidden=!visible||!note.textContent
+ button.textContent=photoError||user?.avatar===''?'Обновить фото':'Подключить фото Яндекса'
+}
 function redraw(){
  const name=active()?user?.name||'Аккаунт':data.names[data.profile]
- $('#accountName').textContent=name
  $('#identityName').textContent=name
- $('#avatar').textContent=Array.from(name)[0].toUpperCase()
+ const avatar=$('#avatar'),initial=Array.from(name)[0].toUpperCase()
+ const photo=active()&&user?.avatar
+ if(photo&&/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)?$/.test(photo)){
+  if(avatar.firstElementChild?.dataset.photo!==photo){
+   const img=new Image()
+   img.alt=''
+   img.dataset.photo=photo
+   img.referrerPolicy='no-referrer'
+   img.onload=()=>{if(img.parentNode===avatar){photoError='';photoStatus()}}
+   img.onerror=()=>{
+    if(img.parentNode!==avatar)return
+    if(img.src.endsWith('/islands-200')){img.src=img.src.replace('/islands-200','/islands-50');return}
+    avatar.textContent=initial
+    photoError='Не удалось загрузить фото. Проверьте подключение к интернету.'
+    photoStatus()
+   }
+   avatar.replaceChildren(img)
+   img.src='https://avatars.yandex.net/get-yapic/'+photo+'/islands-200'
+  }
+ }else avatar.textContent=initial
+ photoStatus()
  $('#identityType').textContent=active()?'Яндекс ID · Яндекс Диск':'Локальный профиль'
  $('#totals').textContent='Сессий: '+data.log.length+'  ·  Фокус: '+data.log.reduce((n,r)=>n+r[1],0)+' мин  ·  Серия: '+daysText(streaks(data.log,new Date()).current)
  profiles.replaceChildren()
@@ -55,7 +83,7 @@ function redraw(){
  $('#localProfiles').hidden=active()
  $('#loginForm').hidden=active()
  $('#connected').hidden=!active()
- $('#cloudNote').textContent=active()?'Задачи, история, темы и настройки таймера синхронизируются с папкой Tempo на Яндекс Диске.':'Вход откроется в браузере. Tempo получит доступ только к своей папке на Яндекс Диске. Оформление и настройки таймера синхронизируются автоматически.'
+ $('#cloudNote').textContent=active()?'Задачи, история, темы и настройки таймера синхронизируются с папкой Tempo на Яндекс Диске.':'Вход откроется в браузере. Tempo получит доступ только к своей папке на Яндекс Диске. Для фото профиля Tempo запросит доступ к портрету Яндекс ID.'
 }
 function selectProfile(id,copy=false){
  const previous=tempoSnapshot(data)
@@ -93,7 +121,7 @@ function busy(value){
  for(const el of box.querySelectorAll('button:not(.close),select,#copyProgress'))el.disabled=value
 }
 async function sync(){
- if(!active()||!user||!exchange||syncing||$('#review').open||expired)return
+ if(!active()||!user||!exchange||syncing||waiting||$('#review').open||expired)return
  const token=epoch
  syncing=true;$('#signOut').disabled=$('#syncNow').disabled=true
  say('Синхронизация…')
@@ -106,7 +134,7 @@ async function sync(){
   baseline=JSON.stringify(merged)
   if(baseline!==JSON.stringify(tempoSnapshot(data))){
    Object.assign(data,merged)
-   if(!locked()&&(!dialog.open||box.open))applyPrefs()
+   if(!locked()&&(!dialog.open||!box.hidden))applyPrefs()
    save();tasks();updateStreak()
    if(panel.open&&!$('#stats').hidden)stats()
   }
@@ -143,8 +171,7 @@ onProgress=()=>{
  const now=JSON.stringify(tempoSnapshot(data))
  if(now!==baseline){baseline=now;schedule()}
 }
-$('#accountOpen').onclick=()=>{redraw();box.showModal();box.scrollTop=0}
-$('#account .close').onclick=()=>box.close()
+box.addEventListener('showprofile',redraw)
 profiles.onchange=()=>{
  if(active()||working||!available()){profiles.value=data.profile;return}
  if(profiles.value!==data.profile&&Object.hasOwn(data.names,profiles.value)){
@@ -171,7 +198,43 @@ async function cancelLogin(manual=false){
 }
 $('#restartLogin').onclick=()=>cancelLogin()
 $('#manualLogin').onclick=()=>cancelLogin(true)
-box.addEventListener('close',()=>{if(flow)cancelLogin()})
+dialog.addEventListener('close',()=>{if(flow)cancelLogin()})
+async function refreshPhoto(){
+ const current=user
+ if(!current)return
+ try{
+  const avatar=await client.photo(current)
+  if(current!==user)return
+  current.avatar=avatar
+  photoError=''
+  redraw()
+ }catch{
+  if(current!==user)return
+  photoError='Не удалось запросить фото в Яндекс ID. Попробуйте ещё раз.'
+  photoStatus()
+ }
+}
+$('#photoAccess').onclick=async()=>{
+ if(!user||working||syncing)return
+ if(photoError||user.avatar===''){await refreshPhoto();return}
+ const current=user
+ busy(true)
+ waiting=true
+ try{
+  say('Подтвердите доступ к фото в браузере для этого же аккаунта.')
+  flow=await client.begin(preset)
+  if(!dialog.open){await client.cancel();return}
+  const code=await client.receive(flow)
+  if(!dialog.open||flow.abort)return
+  const updated=await client.login(flow,code)
+  if(updated.id!==current.id){say('Выбран другой аккаунт. Текущий профиль сохранён.');return}
+  await client.store(updated)
+  user=updated;exchange=client.drive(user);expired=false;photoError=''
+  redraw()
+  say('Доступ к аккаунту обновлён.')
+ }catch{say('Не удалось подтвердить доступ. Профиль и прогресс сохранены.')}
+ finally{resetLogin();busy(false);schedule()}
+}
 $('#loginForm').onsubmit=async e=>{
  e.preventDefault()
  if(active()||working||!available())return
@@ -181,7 +244,7 @@ $('#loginForm').onsubmit=async e=>{
   if(!flow){
    say('Открываем Яндекс ID…')
    flow=await client.begin(preset)
-   if(!box.open){await client.cancel();resetLogin();return}
+   if(!dialog.open){await client.cancel();resetLogin();return}
    loginView('waiting')
    say('Подтвердите доступ в браузере. Tempo откроется автоматически.')
    try{
@@ -190,7 +253,7 @@ $('#loginForm').onsubmit=async e=>{
     waiting=false
     $('#restartLogin').hidden=$('#manualLogin').hidden=true
    }
-   if(flow.abort||!box.open)throw Error('cancel')
+   if(flow.abort||!dialog.open)throw Error('cancel')
   }else code=$('#otp').value
   const current=flow
   resetLogin()
@@ -220,7 +283,7 @@ $('#loginForm').onsubmit=async e=>{
 }
 $('#syncNow').onclick=sync
 function local(){
- user=null;exchange=null;expired=false
+ user=null;exchange=null;expired=false;photoError=''
  selectProfile(data.lastLocal||'local:default')
  resetLogin()
 }
@@ -246,6 +309,7 @@ async function start(){
    const saved=await client.read()
    if(saved?.token&&saved.client===preset&&'yandex:'+saved.id===data.profile){
     user=saved;exchange=client.drive(user)
+    refreshPhoto()
    }
   }catch{}
   if(!user){local();say('Войдите ещё раз для доступа к аккаунту.')}

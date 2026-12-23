@@ -32,7 +32,7 @@ const tempoYandex=(()=>{
    const challenge=(await call('challenge','','',verifier)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
    const state=tempoId()
    const query=new URLSearchParams({response_type:'code',client_id:id,state,redirect_uri:manual?'https://oauth.yandex.ru/verification_code':redirect,
-    scope:'cloud_api:disk.app_folder',force_confirm:'yes',code_challenge:challenge,code_challenge_method:'S256'})
+    scope:'cloud_api:disk.app_folder login:avatar',force_confirm:'yes',code_challenge:challenge,code_challenge_method:'S256'})
    if(!manual)await call('listen')
    try{
     await call('open','https://oauth.yandex.ru/authorize?'+query)
@@ -58,7 +58,17 @@ const tempoYandex=(()=>{
    if(typeof token!=='string'||!token||/[\r\n]/.test(token))throw Error('code')
    const profile=JSON.parse(await call('api','https://login.yandex.ru/info?format=json',token))
    if(!/^\d+$/.test(profile.id)||profile.client_id!==id)throw Error('identity')
-   return {client:id,id:String(profile.id),name:profile.login||'Яндекс ID',token}
+   return {client:id,id:String(profile.id),name:profile.login||'Яндекс ID',token,avatar:portrait(profile)}
+  }
+  function portrait(profile){
+   if(profile.is_avatar_empty===true)return ''
+   const id=String(profile.default_avatar_id||profile.avatar_id||'')
+   return /^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)?$/.test(id)?id:null
+  }
+  async function photo(user){
+   const profile=JSON.parse(await call('api','https://login.yandex.ru/info?format=json',user.token))
+   if(String(profile.id)!==user.id||profile.client_id!==user.client)throw Error('identity')
+   return portrait(profile)
   }
   async function read(){
    const value=await call('read')
@@ -66,7 +76,7 @@ const tempoYandex=(()=>{
   }
   const store=user=>call('store','','',JSON.stringify(user))
   const forget=()=>call('forget')
-  return {begin,receive,cancel:()=>call('cancel'),login,read,store,forget,validID,drive:user=>drive(user,call)}
+  return {begin,receive,cancel:()=>call('cancel'),login,photo,read,store,forget,validID,drive:user=>drive(user,call)}
  }
  // Strip only the default HTTPS port. Preserve signed paths and queries byte for byte.
  function diskLink(href){

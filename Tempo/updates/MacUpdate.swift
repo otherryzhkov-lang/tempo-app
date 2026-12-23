@@ -19,7 +19,7 @@ struct MacPackage {
               let installed = current.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String,
               installed.compare(version,options:.numeric) == .orderedAscending,
               let key = current.url(forResource:"public",withExtension:"bin") else {throw UpdateError.invalid}
-        let url = "https://github.com/otherryzhkov-lang/tempo-app/releases/download/v\(version)/Tempo-\(version)-macOS-arm64.zip"
+        let url = "https://tempo-focus.github.io/downloads/Tempo-\(version)-macOS-arm64.zip"
         func download(_ suffix:String, limit:Int) async throws -> Data {
             let (tmp,response) = try await URLSession.shared.download(from:URL(string:url+suffix)!)
             defer {try? FileManager.default.removeItem(at:tmp)}
@@ -61,7 +61,7 @@ struct MacPackage {
     }
     func update(_ command:String) {
         switch command {
-        case "release": NSWorkspace.shared.open(URL(string:"https://github.com/otherryzhkov-lang/tempo-app/releases/latest")!)
+        case "release": NSWorkspace.shared.open(URL(string:"https://tempo-focus.github.io/")!)
         case "queue": queued = prepared != nil
         case "cancel": queued = false
         case "install":

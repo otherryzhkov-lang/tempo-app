@@ -149,10 +149,16 @@ details{margin-top:17px}summary{cursor:pointer;font-weight:650;color:var(--accen
 .terms{font-size:14px;line-height:1.45}
 .terms summary{text-align:center}
 .terms pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;font:13px/1.5 system-ui}
-#accountOpen{justify-content:space-between;margin:0 0 16px}
-#accountName,#identityName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#accountName{max-width:45%;color:var(--accent)}
-#account{width:min(410px,94vw)}
+#identityName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#settingsTabs{display:flex;padding:4px;background:var(--soft);border-radius:16px;margin-bottom:20px}
+#settingsTabs button{flex:auto;font-size:14px;padding:10px 6px;border-radius:12px}
+#settingsTabs button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+#avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+#styles h3{margin:18px 0 8px;font-size:16px}
+#fonts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#fonts button{flex-direction:column;background:var(--soft);border-radius:14px;font-size:12px;padding:10px 3px;gap:4px}
+#fonts strong{font-size:26px}
+#fonts button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
 #account .identity,#newProfile,#copyLabel{display:flex;align-items:center;gap:12px}
 #account .identity>div{min-width:0}
 #identityName,#account small{display:block;line-height:1.45}
@@ -177,3 +183,28 @@ details{margin-top:17px}summary{cursor:pointer;font-weight:650;color:var(--accen
 #history .releaseNotes h4{font-size:14px;color:var(--accent);margin:16px 0 4px}
 #history .releaseNotes p+p{margin-top:8px}
 #history .releaseNotes p{line-height:1.5;opacity:.92}
+#faces{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#faces button{flex-direction:column;padding:10px;border:2px solid transparent;background:var(--soft);border-radius:16px;font-size:13px}
+#faces button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+#faces strong{font-size:29px;letter-spacing:-.06em;margin-bottom:4px}
+body[data-face="1"] #time,#faces button:nth-child(2) strong{font-family:Menlo,Consolas,monospace;font-weight:400;letter-spacing:-.055em}
+body[data-face="2"] #time,#faces button:nth-child(3) strong{-webkit-text-stroke:.022em currentColor;-webkit-text-fill-color:transparent;font-weight:800;text-shadow:none}
+body[data-face="3"] #time,#faces button:nth-child(4) strong{background:var(--ink);color:var(--paper);border-radius:.16em;font-weight:750;padding-inline:.14em;box-shadow:inset 0 -.04em #0002}
+body[data-face="3"] #time{width:max-content;margin-inline:auto;font-size:min(14vw,19vh,160px)}
+#layoutBar{display:none}
+.arranging #layoutBar{position:absolute;top:10px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;z-index:10}
+#layoutBar button{background:var(--paper);padding:11px 14px;font-size:14px}
+#layoutBar .primary{background:var(--accent)}
+.arranging header{visibility:hidden}
+.arranging :is(main,#tasks,footer){outline:2px dashed var(--accent);outline-offset:3px;cursor:grab;touch-action:none;border-radius:20px}
+.arranging :is(main,#tasks,footer) *{pointer-events:none}
+.arranging .moving{cursor:grabbing;z-index:9;background:var(--glass)}
+.arranging .moving.overlap{outline-color:#ed5438;opacity:.7}
+@media(max-width:680px){#layoutBar span{display:none}}
+main,#tasks,footer{transform-origin:top left}
+.arranging #layoutBar{flex-wrap:wrap;top:5px}
+#layoutBar label{gap:7px;background:var(--paper);padding:4px 12px;border-radius:18px;margin:0;font-size:14px}
+#layoutBar input{width:110px;padding:0;cursor:pointer}
+#layoutBar output{font-variant-numeric:tabular-nums}
+#layoutBar select{padding:5px}
+@media(max-width:840px){#layoutBar label{margin-inline:20%}#layoutBar button{padding:7px 10px}}

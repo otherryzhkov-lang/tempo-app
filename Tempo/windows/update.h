@@ -17,14 +17,14 @@ bool newer(const Text& version){
   if(c<L'0'||c>L'9'||++digits>5||(digits>1&&!parts[i]))return false;
   parts[i]=parts[i]*10+c-L'0';
  }
- return i==2&&digits&&parts>std::array<int,3>{3,4,0};
+ return i==2&&digits&&parts>std::array<int,3>{3,5,0};
 }
 Bytes get(const Text& path,size_t limit){
  using Http=std::unique_ptr<void,decltype(&WinHttpCloseHandle)>;
  Http session(WinHttpOpen(L"Tempo",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,nullptr,nullptr,0),WinHttpCloseHandle);
  if(!session)return {};
  WinHttpSetTimeouts(session.get(),10000,15000,15000,30000);
- Http host(WinHttpConnect(session.get(),L"github.com",443,0),WinHttpCloseHandle);
+ Http host(WinHttpConnect(session.get(),L"tempo-focus.github.io",443,0),WinHttpCloseHandle);
  if(!host)return {};
  Http req(WinHttpOpenRequest(host.get(),L"GET",path.c_str(),nullptr,nullptr,nullptr,WINHTTP_FLAG_SECURE),WinHttpCloseHandle);
  if(!req||!WinHttpSendRequest(req.get(),nullptr,0,nullptr,0,0,0)||!WinHttpReceiveResponse(req.get(),nullptr))return {};
@@ -66,7 +66,7 @@ bool valid(const Text& version,const Text& name,Bytes& bytes,Bytes& sig){
 DWORD WINAPI fetch(void* arg){
  std::unique_ptr<Text> version((Text*)arg);
  Text name=L"Tempo-Setup-"+*version+L"-x64.exe";
- Text path=L"/otherryzhkov-lang/tempo-app/releases/download/v"+*version+L"/"+name;
+ Text path=L"/downloads/"+name;
  auto sig=get(path+L".sig",64);
  auto bytes=sig.size()==64?get(path,64*1024*1024):Bytes{};
  if(!valid(*version,name,bytes,sig))bytes.clear();
@@ -103,7 +103,7 @@ bool install(bool restart){
  return true;
 }
 void command(const Text& action){
- if(action==L"release")ShellExecuteW(nullptr,L"open",L"https://github.com/otherryzhkov-lang/tempo-app/releases/latest",nullptr,nullptr,SW_SHOW);
+ if(action==L"release")ShellExecuteW(nullptr,L"open",L"https://tempo-focus.github.io/",nullptr,nullptr,SW_SHOW);
  else if(action==L"queue")queued=!ready.empty();
  else if(action==L"cancel")queued=false;
  else if(action==L"install"){

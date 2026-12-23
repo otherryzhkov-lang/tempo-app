@@ -1,0 +1,65 @@
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#fffdf6;color:#113f3d}
+header{height:100svh;min-height:640px;position:relative;isolation:isolate;color:var(--ink);background:#c9e6de;text-align:center}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+nav,main{width:min(1140px,90%);margin:auto}
+nav,footer,.brand,.buttons,.buttons a,.themes{display:flex;align-items:center}
+nav{padding:26px 0;gap:34px;font-size:15px;font-weight:600}
+a{color:inherit}
+header a,footer a{text-decoration:none}
+nav a:hover,footer a:hover,.hint:hover{text-decoration:underline}
+.brand{margin-right:auto;gap:9px;font-size:26px;letter-spacing:-1px;font-weight:750}
+.brand img{width:42px}
+.hero{position:absolute;top:36%;transform:translateY(-50%);width:100%}
+small{font-size:12px;letter-spacing:2px;font-weight:700}
+h1,h2{letter-spacing:-.055em;line-height:1.04}
+h1{font-size:clamp(48px,7vw,106px);margin:18px 0}
+.hero p{font-size:clamp(17px,1.52vw,23px);margin:0 0 30px}
+.buttons{justify-content:center;gap:12px}
+.buttons a,.themes{border-radius:50px;box-shadow:0 6px 24px #103f411a}
+.buttons a{padding:17px 25px;gap:10px;font-weight:600;background:#10685c;color:white;transition:transform .2s}
+.buttons a+a,.themes{background:#fffdf6ee;color:#113f3d}
+.buttons a:hover{transform:translateY(-3px)}
+svg{width:21px;fill:currentColor}
+.hint{display:inline-block;font-size:14px;margin-top:14px;font-weight:500}
+.themes{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);padding:5px}
+button{cursor:pointer;background:none;border:0;border-radius:32px;padding:10px 19px;font-weight:600;font-family:inherit;font-size:15px;white-space:nowrap;color:inherit}
+button[aria-pressed=true]{background:#10685c;color:white}
+section{display:grid;grid-template-columns:4fr 6fr;gap:6%;align-items:center;padding:100px 0}
+section img{width:100%;border-radius:20px;box-shadow:0 18px 45px #143d3726}
+h2{font-size:clamp(36px,4vw,60px);margin:0 0 36px}
+h3{margin:22px 0 6px}
+main p{color:#42625c;margin:0 0 16px}
+article{max-width:780px;margin:0 auto 100px;padding-top:36px}
+details,footer{border-top:1px solid #113f3d33}
+summary{list-style:none;padding:22px 0;cursor:pointer;font-size:19px;font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';float:right}
+details[open] summary:after{content:'−'}
+footer{justify-content:space-between;font-size:14px;padding:32px 0}
+@media(max-width:800px){
+nav{gap:16px;font-size:14px}
+nav a:nth-child(2){display:none}
+.brand{font-size:21px;gap:5px}.brand img{width:34px}
+.hero{top:41%}
+.hero p{font-size:16px}
+.buttons{flex-direction:column}
+.buttons a{width:246px;padding:14px 18px;justify-content:center;font-size:16px}
+.hint{background:#fffdf6dd;border-radius:22px;color:#113f3d;padding:5px 12px;font-size:12px}
+section{display:block;padding:60px 0 30px}
+section img{margin-top:20px}
+footer{font-size:12px}
+}
+@media(max-width:520px){h1{max-width:340px;margin:14px auto;font-size:52px}button{padding:10px 14px}}
+.mono{--paper:#fff;background:var(--paper);color:var(--ink)}
+.mono.dark{--paper:#000}
+.mono :is(header,.themes,.buttons a+a,.hint){background:var(--paper);color:var(--ink)}
+.mono :is(.themes,.buttons a+a){border:1px solid currentColor}
+.mono :is(.buttons a:first-child,button[aria-pressed=true]){background:var(--ink);color:var(--paper)}
+.mono main p{color:inherit}
+.mono :is(details,footer){border-color:#8887}
+@media(max-width:590px){
+ .themes{width:min(94%,330px);flex-wrap:wrap;justify-content:center;bottom:2%;border-radius:24px}
+ .themes button{padding:8px 11px;font-size:14px}
+ .hero{top:42%}
+}

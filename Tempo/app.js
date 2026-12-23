@@ -84,7 +84,25 @@ $('#reset').onclick=()=>select(mode)
 $('#skip').onclick=()=>select(mode?0:1,!!end)
 $('#toggle').onclick=toggle
 $('#sound').onclick=()=>{sound=!sound;save();render()}
-$('#settings').onclick=()=>{inputs.forEach((el,i)=>el.value=minutes[i]);syncPreset();if(!download.hidden)$('#updates').open=true;dialog.showModal()}
+function settingsPage(id){
+ for(const button of document.querySelectorAll('#settingsTabs button')){
+  const name=button.getAttribute('aria-controls')
+  button.setAttribute('aria-pressed',name===id)
+  $('#'+name).hidden=name!==id
+ }
+ if(id==='account')$('#account').dispatchEvent(new Event('showprofile'))
+ dialog.scrollTop=0
+}
+for(const button of document.querySelectorAll('#settingsTabs button')){
+ button.onclick=()=>settingsPage(button.getAttribute('aria-controls'))
+}
+$('#settings').onclick=()=>{
+ inputs.forEach((el,i)=>el.value=minutes[i]);syncPreset()
+ if(!download.hidden)$('#updates').open=true
+ settingsPage('account')
+ dialog.showModal()
+ dialog.scrollTop=0
+}
 $('#close').onclick=()=>dialog.close()
 $('#config').onsubmit=e=>{e.preventDefault();let old=minutes[mode];minutes=inputs.map(el=>+el.value);save();dialog.close();if(old!==minutes[mode])select(mode)}
 onkeydown=e=>{if(e.code==='Space'&&!$('dialog[open]')&&!e.target.matches('input,select,summary')&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}}
@@ -294,8 +312,8 @@ setInterval(refresh,30000)
 
 document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('sleep',document.hidden);if(!document.hidden){tick();refresh()}})
 
-const version='3.4.0'
-const repo='otherryzhkov-lang/tempo-app'
+const version='3.5.0'
+const site='https://tempo-focus.github.io/'
 function releaseInfo(release,mac){
  const tag=release.tag_name
  const match=/^v?(\d+\.\d+(?:\.\d+)?)$/.exec(tag)||/^Tempo\s+v?(\d+\.\d+(?:\.\d+)?)$/i.exec(release.name)
@@ -305,7 +323,7 @@ function releaseInfo(release,mac){
  if((here.map((n,i)=>(parts[i]||0)-n).find(Boolean)||0)<=0)return null
  const next=match[1]
  const name=mac?'Tempo-'+next+'-macOS-arm64.zip':'Tempo-Setup-'+next+'-x64.exe'
- const base='https://github.com/'+repo+'/releases/download/v'+next+'/'
+ const base=site+'downloads/'
  const signed=tag==='v'+next&&[name,name+'.sig'].every(file=>release.assets?.some(a=>a.name===file&&a.browser_download_url===base+file))
  return {next,signed}
 }
@@ -332,7 +350,7 @@ function updateStatus(state){
   installError:'Не удалось установить обновление. Проверьте права на папку Tempo или установите вручную.'
  }[state]
  if(state==='installError'||state==='failed'){
-  download.hidden=false;download.textContent='Открыть выпуск на GitHub';download.onclick=()=>updater('release')
+  download.hidden=false;download.textContent='Открыть сайт Tempo';download.onclick=()=>updater('release')
  }
 }
 let targetVersion
@@ -340,9 +358,9 @@ async function checkUpdates(){
  if(check.disabled)return
  check.disabled=true;download.hidden=true;later.hidden=true
  $('#settings').classList.remove('available')
- result.textContent='Проверяем GitHub…'
+ result.textContent='Проверяем сайт Tempo…'
  try{
-  const response=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)})
+  const response=await fetch(site+'latest.json',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)})
   if(!response.ok)throw Error(String(response.status))
   const update=releaseInfo(await response.json(),!!native)
   check.disabled=false
@@ -352,8 +370,8 @@ async function checkUpdates(){
   $('#settings').classList.add('available');download.hidden=false
   if(!update.signed||(!native&&!win)){
    result.textContent+='. Для этого выпуска доступна ручная установка.'
-   download.textContent='Открыть выпуск на GitHub'
-   download.onclick=()=>native||win?updater('release'):window.open('https://github.com/'+repo+'/releases/latest','_blank','noopener')
+   download.textContent='Открыть сайт Tempo'
+   download.onclick=()=>native||win?updater('release'):window.open(site,'_blank','noopener')
    return
   }
   function prepare(){
@@ -376,7 +394,7 @@ async function checkUpdates(){
   if($('#background').checked)prepare()
  }catch(e){
   check.disabled=false
-  result.textContent=({'404':'Публичный выпуск пока недоступен.','403':'GitHub ограничил запросы. Повторите позже.','429':'Слишком много запросов. Повторите позже.',format:'Не удалось определить версию выпуска.'})[e.message]||'GitHub недоступен. Проверьте подключение к интернету.'
+  result.textContent=({'404':'Публичный выпуск пока недоступен.','403':'Сайт Tempo ограничил запросы. Повторите позже.','429':'Слишком много запросов. Повторите позже.',format:'Не удалось определить версию выпуска.'})[e.message]||'Сайт Tempo недоступен. Проверьте подключение к интернету.'
  }
 }
 check.onclick=checkUpdates
@@ -485,3 +503,155 @@ $('#author').onclick=e=>{
  native?.postMessage({author:'profile'})
  win?.postMessage('authorProfile')
 }
+
+// Positions are fractions of the available travel, independent of screen size.
+;(()=>{
+ const blocks=[$('main'),$('#tasks'),$('footer')]
+ const bar=document.createElement('div')
+ bar.id='layoutBar'
+ bar.innerHTML='<label>Масштаб <select aria-label="Блок"><option>Таймер</option><option>Задачи</option><option>Панель</option></select><input aria-label="Размер блока" type="range" min="70" max="140" step="5"><output></output></label><button>Поменять местами</button><button>Сбросить</button><button>Отмена</button><button class="primary">Готово</button>'
+ document.body.append(bar)
+ const [swap,reset,cancel,done]=bar.querySelectorAll('button')
+ let layout=data.desktopLayout||{},editing=false,drag
+ const target=bar.querySelector('select'),slider=bar.querySelector('input'),percent=bar.querySelector('output')
+ function showSize(){
+  slider.value=layout['size'+target.selectedIndex]||100
+  percent.textContent=slider.value+'%'
+ }
+ target.onchange=showSize
+ slider.oninput=()=>{
+  const i=target.selectedIndex,b=blocks[i],key='size'+i
+  const old=layout[key]||100
+  const previous=layout[i]
+  if(!previous){
+   const r=rect(b),{x,y,top}=limits(b)
+   layout[i]=[clamp((r.left-8)/x),clamp((r.top-top)/y)]
+  }
+  layout[key]=Number(slider.value)
+  position(b,i)
+  if(collide()){layout[key]=old;layout[i]=previous;position(b,i)}
+  showSize()
+ }
+ const rect=b=>b.getBoundingClientRect()
+ const clamp=n=>Math.min(1,Math.max(0,n))
+ function limits(b){
+  const top=Math.max(editing?bar.offsetHeight+12:68,Math.ceil(rect($('header span')).bottom)+12)
+  const {width,height}=rect(b)
+  return {top,x:Math.max(1,innerWidth-width-16),y:Math.max(1,innerHeight-height-top-8)}
+ }
+ function position(b,i){
+  const point=layout[i]
+  const scale=(layout['size'+i]||100)/100
+  if(!point&&scale===1){b.style.removeProperty('left');b.style.removeProperty('top');b.style.removeProperty('transform');b.style.removeProperty('bottom');return}
+  const origin=point||[[.87,.39],[.04,.39],[.5,.97]][i]
+  b.style.transform='none'
+  const maxHeight=innerHeight-limits(b).top-8
+  const fit=Math.min(scale,(innerWidth-16)/b.offsetWidth,maxHeight/b.offsetHeight)
+  b.style.transform='scale('+fit+')'
+  const {top,x,y}=limits(b)
+  Object.assign(b.style,{left:8+x*origin[0]+'px',top:top+y*origin[1]+'px',bottom:'auto'})
+ }
+ function collide(){
+  const boxes=blocks.map(rect)
+  return boxes.some((r,i)=>boxes.slice(i+1).some(s=>r.left<s.right&&r.right>s.left&&r.top<s.bottom&&r.bottom>s.top))
+ }
+ function refreshLayout(){
+  if(drag)return
+  blocks.forEach(position)
+  if(collide()&&Object.keys(layout).length){
+   const saved=layout
+   layout={}
+   blocks.forEach(position)
+   if(!editing)layout=saved
+  }
+ }
+ function setFace(id){
+  document.body.dataset.face=id
+  Array.from($('#faces').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===id))
+  refreshLayout()
+ }
+ ;['Классика','Моно','Контур','Табло'].forEach((name,i)=>{
+  const b=document.createElement('button')
+  b.type='button'
+  b.innerHTML='<strong>25:00</strong>'+name
+  b.onclick=()=>{data.timerFace=i;setFace(i);save()}
+  $('#faces').append(b)
+ })
+ setFace(data.timerFace||0)
+ const fonts=[
+  ['По стилю',''],['Гротеск','Arial, sans-serif'],['Книжный','Georgia, serif'],
+  ['Печатный','"Courier New", monospace'],['Мягкий','"Trebuchet MS", sans-serif'],
+  ['Плакатный','Impact, "Arial Black", fantasy']
+ ]
+ function setFont(id){
+  $('#time').style.fontFamily=fonts[id][1]
+  Array.from($('#fonts').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===id))
+  refreshLayout()
+ }
+ fonts.forEach(([name,font],i)=>{
+  const b=document.createElement('button')
+  b.innerHTML='<strong>25:00</strong>'+name
+  b.firstChild.style.fontFamily=font
+  b.onclick=()=>{data.timerFont=i;setFont(i);save()}
+  $('#fonts').append(b)
+ })
+ setFont(data.timerFont||0)
+ const observer=new ResizeObserver(refreshLayout)
+ blocks.forEach((b,i)=>{
+  observer.observe(b)
+  b.addEventListener('pointerdown',e=>{
+   if(!editing||drag||e.button!==0)return
+   e.preventDefault()
+   target.selectedIndex=i
+   showSize()
+   const r=rect(b)
+   drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top,previous:layout[i]}
+   b.setPointerCapture(e.pointerId)
+   b.classList.add('moving')
+  })
+  b.addEventListener('pointermove',e=>{
+   if(drag?.id!==e.pointerId||!b.hasPointerCapture(e.pointerId))return
+   const {top,x,y}=limits(b)
+   layout[i]=[clamp((e.clientX-drag.x-8)/x),clamp((e.clientY-drag.y-top)/y)]
+   position(b,i)
+   b.classList.toggle('overlap',collide())
+  })
+  b.addEventListener('lostpointercapture',e=>{
+   b.classList.remove('moving','overlap')
+   if(drag?.id!==e.pointerId)return
+   if(collide())layout[i]=drag.previous
+   drag=null
+   refreshLayout()
+  })
+ })
+ addEventListener('resize',refreshLayout)
+ $('#arrange').onclick=()=>{
+  panel.close()
+  layout={...data.desktopLayout}
+  showSize()
+  editing=true
+  document.body.classList.add('arranging')
+  refreshLayout()
+  done.focus()
+ }
+ swap.onclick=()=>{
+  const right=rect(blocks[0]).left>rect(blocks[1]).left
+  const old=layout
+  layout={...layout,0:[right?.04:.96,.43],1:[right?.96:.04,.43]}
+  blocks.forEach(position)
+  if(collide())layout=old
+  refreshLayout()
+ }
+ reset.onclick=()=>{layout={};showSize();refreshLayout()}
+ function finish(commit){
+  if(commit){data.desktopLayout=layout;save()}
+  layout=data.desktopLayout||{}
+  drag=null
+  editing=false
+  document.body.classList.remove('arranging')
+  refreshLayout()
+ }
+ done.onclick=()=>finish(true)
+ cancel.onclick=()=>finish(false)
+ addEventListener('keydown',e=>{if(editing&&e.key==='Escape')finish(false)})
+})()
