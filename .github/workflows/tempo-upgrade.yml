@@ -1,0 +1,46 @@
+name: Tempo upgrade 3.4.0 to 3.5.0
+on:
+  push:
+    branches: [test/upgrade-340-350]
+permissions: {}
+jobs:
+  upgrade:
+    runs-on: windows-latest
+    timeout-minutes: 7
+    steps:
+      - name: Install public 3.4.0 and trigger its own signed update
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url='https://github.com/otherryzhkov-lang/tempo-app/releases/download'
+          $installer="$env:RUNNER_TEMP\old.exe"
+          Invoke-WebRequest "$url/v3.4.0/Tempo-Setup-3.4.0-x64.exe" -OutFile $installer
+          if((Get-FileHash $installer).Hash -ne '73b068003663445503af8cf1d83614d1aacd92fc579aa91f003417e4a334e02c'){throw 'unexpected installer'}
+          $proc=Start-Process $installer -ArgumentList '/S' -Wait -PassThru
+          if($proc.ExitCode -ne 0){throw 'setup failed'}
+          $dir="$env:LOCALAPPDATA\Programs\Tempo"
+          $js="$dir\app.js"
+          if(!(Select-String -Quiet -SimpleMatch "const version='3.4.0'" $js)){throw 'wrong initial version'}
+          Add-Content -Path $js -Encoding utf8 -Value @'
+          ;setInterval(()=>{
+            const status=document.querySelector('#result').textContent
+            document.title=status
+            if(status.includes('готова к установке'))document.querySelector('#download').click()
+          },500)
+          '@
+          $old=Start-Process "$dir\Tempo.exe" -PassThru
+          $key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MopsPomodoro'
+          for($i=0;$i -lt 100;$i++){
+            Start-Sleep 2
+            $version=Get-ItemPropertyValue $key DisplayVersion
+            $live=Get-Process Tempo -ErrorAction SilentlyContinue
+            if($i%5 -eq 0){Write-Host "Version $version PID $($live.Id) $($live.MainWindowTitle)"}
+            if($version -eq '3.5.0' -and $live -and $live.Id -ne $old.Id){
+              Start-Sleep 5
+              Get-Process -Id $live.Id -ErrorAction Stop
+              if(!(Select-String -SimpleMatch "const version='3.5.0'" $js -Quiet)){throw 'wrong app.js'}
+              Write-Host 'PASS 3.4.0 -> 3.5.0 auto-download, install, restart'
+              exit 0
+            }
+          }
+          throw 'No restart into 3.5.0'
